@@ -34,12 +34,9 @@ func setup(p_team: int, p_ground_y: float, p_enemy_building: Node2D) -> void:
 		body_rect.color = Color(0.4, 0.7, 0.3)
 	else:
 		body_rect.color = Color(0.7, 0.3, 0.3)
-	_update_hp_bar()
-
-
-func _ready() -> void:
 	add_to_group("troops")
 	add_to_group("team_%d" % team)
+	_update_hp_bar()
 
 
 func _physics_process(delta: float) -> void:
