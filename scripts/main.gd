@@ -7,6 +7,7 @@ const HALFLING_COST: int = 20
 const HALFLINGS_PER_RECRUIT: int = 3
 const STARTING_MONEY: int = 60
 const PLAYER_INCOME: float = 5.0
+const RECRUIT_COOLDOWN: float = 3.0
 
 const GROUND_Y: float = 500.0
 const PLAYER_BUILDING_X: float = 200.0
@@ -16,6 +17,7 @@ var player_money: float = STARTING_MONEY
 var game_active: bool = true
 var player_building: Node2D = null
 var enemy_building: Node2D = null
+var recruit_cooldown_timer: float = 0.0
 
 @onready var troop_container: Node2D = $TroopContainer
 @onready var money_label: Label = $UI/MoneyLabel
@@ -42,6 +44,14 @@ func _process(delta: float) -> void:
 	player_money += PLAYER_INCOME * delta
 	_update_money_label()
 
+	if recruit_cooldown_timer > 0.0:
+		recruit_cooldown_timer -= delta
+		recruit_button.disabled = true
+		recruit_button.text = "Recruiting... %.1fs" % max(recruit_cooldown_timer, 0.0)
+		if recruit_cooldown_timer <= 0.0:
+			recruit_button.disabled = false
+			recruit_button.text = "Recruit Halflings (%dg)" % HALFLING_COST
+
 
 func _spawn_buildings() -> void:
 	player_building = BUILDING_SCENE.instantiate()
@@ -60,11 +70,14 @@ func _spawn_buildings() -> void:
 func _on_recruit_pressed() -> void:
 	if not game_active:
 		return
+	if recruit_cooldown_timer > 0.0:
+		return
 	if player_money < HALFLING_COST:
 		message_label.text = "Not enough money! Need %dg" % HALFLING_COST
 		return
 
 	player_money -= HALFLING_COST
+	recruit_cooldown_timer = RECRUIT_COOLDOWN
 	_update_money_label()
 	message_label.text = "Halfling militia recruited!"
 
