@@ -17,7 +17,7 @@ const RECRUIT_COOLDOWN: float = 3.0
 const WORLD_WIDTH: float = 2560.0
 const GROUND_Y: float = 500.0
 const BUSH_SPACING: float = 320.0
-const BUSH_BURIED_FRACTION: float = 0.25
+const BUSH_BURIED_FRACTION: float = 0.5
 const LANE_Y_MIN: float = 515.0
 const LANE_Y_MAX: float = 555.0
 const PLAYER_BUILDING_X: float = 200.0
@@ -133,7 +133,7 @@ func _spawn_troop(team: int, x_pos: float, lane_y: float) -> void:
 
 
 func _update_money_label() -> void:
-	money_label.text = "Money: %d" % int(player_money)
+	money_label.text = ": %d" % int(player_money)
 
 
 func _on_building_destroyed(building: Node2D) -> void:
