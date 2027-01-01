@@ -12,12 +12,12 @@ var attack_timer: float = 0.0
 var move_speed: float = 60.0
 var attack_range: float = 24.0
 var detection_range: float = 50.0
+var friendly_spacing: float = 28.0
 var team: int = 0
 var troop_name: String = "Halfling Militia"
 var state: State = State.WALKING
 var target_troop: Node2D = null
 var enemy_building: Node2D = null
-var ground_y: float = 500.0
 var is_dead: bool = false
 
 @onready var body_rect: ColorRect = $Body
@@ -25,11 +25,10 @@ var is_dead: bool = false
 @onready var hp_bar_fill: ColorRect = $HPBarFill
 
 
-func setup(p_team: int, p_ground_y: float, p_enemy_building: Node2D) -> void:
+func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
 	team = p_team
-	ground_y = p_ground_y
+	position.y = p_lane_y
 	enemy_building = p_enemy_building
-	position.y = ground_y - 20
 	if team == 0:
 		body_rect.color = Color(0.4, 0.7, 0.3)
 	else:
@@ -64,9 +63,12 @@ func _walk(delta: float) -> void:
 
 	if enemy_building != null and is_instance_valid(enemy_building):
 		var dist_to_building: float = abs(position.x - enemy_building.position.x)
-		if dist_to_building < 60.0:
+		if dist_to_building < 70.0:
 			state = State.ATTACKING_BUILDING
 			return
+
+	if _is_blocked_by_friendly():
+		return
 
 	_move_forward(delta)
 
@@ -103,6 +105,23 @@ func _move_forward(delta: float) -> void:
 	position.x += dir * move_speed * delta
 
 
+func _is_blocked_by_friendly() -> bool:
+	var allies: Array = get_tree().get_nodes_in_group("team_%d" % team)
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+
+	for ally in allies:
+		if ally == self or not is_instance_valid(ally) or ally.is_dead:
+			continue
+		var dx: float = ally.position.x - position.x
+		var dy: float = abs(ally.position.y - position.y)
+		if dy > 20.0:
+			continue
+		if sign(dx) == forward_dir and abs(dx) < friendly_spacing:
+			return true
+
+	return false
+
+
 func _find_enemy_in_range() -> Node2D:
 	var enemies: Array = get_tree().get_nodes_in_group("team_%d" % (1 - team))
 	var closest: Node2D = null
@@ -111,6 +130,9 @@ func _find_enemy_in_range() -> Node2D:
 
 	for enemy in enemies:
 		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+		var dy: float = abs(position.y - enemy.position.y)
+		if dy > 30.0:
 			continue
 		var dist: float = abs(position.x - enemy.position.x)
 		if dist >= closest_dist:

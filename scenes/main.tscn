@@ -21,6 +21,7 @@ texture = ExtResource("3")
 stretch_mode = 1
 
 [node name="TroopContainer" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="EnemyAI" type="Node" parent="."]
 script = ExtResource("2")

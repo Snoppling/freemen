@@ -10,8 +10,11 @@ const PLAYER_INCOME: float = 5.0
 const RECRUIT_COOLDOWN: float = 3.0
 
 const GROUND_Y: float = 500.0
+const LANE_Y_MIN: float = 515.0
+const LANE_Y_MAX: float = 555.0
 const PLAYER_BUILDING_X: float = 200.0
 const ENEMY_BUILDING_X: float = 2360.0
+const BUILDING_Y: float = 480.0
 
 var player_money: float = STARTING_MONEY
 var game_active: bool = true
@@ -56,13 +59,15 @@ func _process(delta: float) -> void:
 func _spawn_buildings() -> void:
 	player_building = BUILDING_SCENE.instantiate()
 	add_child(player_building)
-	player_building.position = Vector2(PLAYER_BUILDING_X, GROUND_Y - 40)
+	move_child(player_building, troop_container.get_index())
+	player_building.position = Vector2(PLAYER_BUILDING_X, BUILDING_Y)
 	player_building.setup(0, "Halfling Longhouse", 500)
 	player_building.destroyed.connect(_on_building_destroyed)
 
 	enemy_building = BUILDING_SCENE.instantiate()
 	add_child(enemy_building)
-	enemy_building.position = Vector2(ENEMY_BUILDING_X, GROUND_Y - 40)
+	move_child(enemy_building, troop_container.get_index())
+	enemy_building.position = Vector2(ENEMY_BUILDING_X, BUILDING_Y)
 	enemy_building.setup(1, "Enemy Camp", 500)
 	enemy_building.destroyed.connect(_on_building_destroyed)
 
@@ -83,22 +88,24 @@ func _on_recruit_pressed() -> void:
 
 	for i in range(HALFLINGS_PER_RECRUIT):
 		var offset: float = (i - 1) * 25.0
-		_spawn_troop(0, PLAYER_BUILDING_X + 60 + offset)
+		var lane_y: float = randf_range(LANE_Y_MIN, LANE_Y_MAX)
+		_spawn_troop(0, PLAYER_BUILDING_X + 60 + offset, lane_y)
 
 
 func _on_ai_spawn_troop(team: int) -> void:
 	if not game_active:
 		return
 	var offset: float = randf_range(-30.0, 30.0)
-	_spawn_troop(team, ENEMY_BUILDING_X - 60 + offset)
+	var lane_y: float = randf_range(LANE_Y_MIN, LANE_Y_MAX)
+	_spawn_troop(team, ENEMY_BUILDING_X - 60 + offset, lane_y)
 
 
-func _spawn_troop(team: int, x_pos: float) -> void:
+func _spawn_troop(team: int, x_pos: float, lane_y: float) -> void:
 	var troop := TROOP_SCENE.instantiate()
 	troop_container.add_child(troop)
 	troop.position.x = x_pos
 	var target_building: Node2D = enemy_building if team == 0 else player_building
-	troop.setup(team, GROUND_Y, target_building)
+	troop.setup(team, lane_y, target_building)
 
 
 func _update_money_label() -> void:
