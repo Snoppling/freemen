@@ -133,6 +133,9 @@ func _update_animation(delta: float, is_moving: bool) -> void:
 	var next_animation: StringName = &"walk" if is_moving else &"idle"
 	if body_sprite.animation != next_animation:
 		body_sprite.play(next_animation)
+		if next_animation == &"walk":
+			body_sprite.frame = randi() % HALFLING_WALK_FRAME_COUNT
+			body_sprite.frame_progress = randf()
 
 
 func _update_bob(delta: float, is_moving: bool) -> void:
