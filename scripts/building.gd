@@ -38,7 +38,7 @@ func take_damage(amount: int) -> void:
 
 func _update_hp_bar() -> void:
 	var ratio: float = float(hp) / float(max_hp)
-	hp_bar_fill.size.x = 100.0 * ratio
+	hp_bar_fill.size.x = 120.0 * ratio
 	hp_bar_fill.color = Color.GREEN if ratio > 0.5 else (Color.YELLOW if ratio > 0.25 else Color.RED)
 
 
