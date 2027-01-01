@@ -14,7 +14,7 @@ const LANE_Y_MIN: float = 515.0
 const LANE_Y_MAX: float = 555.0
 const PLAYER_BUILDING_X: float = 200.0
 const ENEMY_BUILDING_X: float = 2360.0
-const BUILDING_Y: float = 560.0
+const BUILDING_Y: float = 535.0
 
 var player_money: float = STARTING_MONEY
 var game_active: bool = true

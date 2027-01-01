@@ -44,8 +44,6 @@ var bob_frequency: float = 14.0
 var sprite_base_y: float = 0.0
 
 @onready var body_sprite: Sprite2D = $Body
-@onready var hp_bar_bg: ColorRect = $HPBarBG
-@onready var hp_bar_fill: ColorRect = $HPBarFill
 
 
 func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
@@ -69,7 +67,6 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
 
 	add_to_group("troops")
 	add_to_group("team_%d" % team)
-	_update_hp_bar()
 
 
 func _physics_process(delta: float) -> void:
@@ -233,15 +230,8 @@ func take_damage(amount: int) -> void:
 	if is_dead:
 		return
 	hp -= amount
-	_update_hp_bar()
 	if hp <= 0:
 		_die()
-
-
-func _update_hp_bar() -> void:
-	var ratio: float = float(hp) / float(max_hp)
-	hp_bar_fill.size.x = 30.0 * ratio
-	hp_bar_fill.color = Color.GREEN if ratio > 0.5 else (Color.YELLOW if ratio > 0.25 else Color.RED)
 
 
 func _die() -> void:
