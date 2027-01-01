@@ -13,6 +13,8 @@ offset_right = 2560.0
 offset_bottom = 500.0
 color = Color(0.6, 0.85, 0.9, 1)
 
+[node name="BushContainer" type="Node2D" parent="."]
+
 [node name="Ground" type="TextureRect" parent="."]
 offset_top = 500.0
 offset_right = 2560.0

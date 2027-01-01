@@ -2,6 +2,11 @@ extends Node2D
 
 const TROOP_SCENE: PackedScene = preload("res://scenes/troop.tscn")
 const BUILDING_SCENE: PackedScene = preload("res://scenes/building.tscn")
+const BUSH_VARIANTS: Array[Texture2D] = [
+	preload("res://assets/terrain/background_terrain/bush1.png"),
+	preload("res://assets/terrain/background_terrain/bush2.png"),
+	preload("res://assets/terrain/background_terrain/bush3.png"),
+]
 
 const HALFLING_COST: int = 20
 const HALFLINGS_PER_RECRUIT: int = 3
@@ -9,7 +14,9 @@ const STARTING_MONEY: int = 0
 const PLAYER_INCOME: float = 2.5
 const RECRUIT_COOLDOWN: float = 3.0
 
+const WORLD_WIDTH: float = 2560.0
 const GROUND_Y: float = 500.0
+const BUSH_SPACING: float = 320.0
 const LANE_Y_MIN: float = 515.0
 const LANE_Y_MAX: float = 555.0
 const PLAYER_BUILDING_X: float = 200.0
@@ -22,6 +29,7 @@ var player_building: Node2D = null
 var enemy_building: Node2D = null
 var recruit_cooldown_timer: float = 0.0
 
+@onready var bush_container: Node2D = $BushContainer
 @onready var troop_container: Node2D = $TroopContainer
 @onready var money_label: Label = $UI/MoneyLabel
 @onready var recruit_button: Button = $UI/RecruitButton
@@ -32,6 +40,7 @@ var recruit_cooldown_timer: float = 0.0
 
 
 func _ready() -> void:
+	_spawn_bushes()
 	_spawn_buildings()
 	enemy_ai.setup(self)
 	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
@@ -54,6 +63,20 @@ func _process(delta: float) -> void:
 		if recruit_cooldown_timer <= 0.0:
 			recruit_button.disabled = false
 			recruit_button.text = "Recruit Halflings (%dg)" % HALFLING_COST
+
+
+func _spawn_bushes() -> void:
+	var bush_count: int = int(WORLD_WIDTH / BUSH_SPACING)
+	for i in range(bush_count):
+		var texture: Texture2D = BUSH_VARIANTS[randi() % BUSH_VARIANTS.size()]
+		var texture_size: Vector2 = texture.get_size()
+		var half_width: float = texture_size.x * 0.5
+		var slot_start: float = float(i) * BUSH_SPACING
+		var x_pos: float = randf_range(slot_start + half_width, slot_start + BUSH_SPACING - half_width)
+		var bush := Sprite2D.new()
+		bush.texture = texture
+		bush.position = Vector2(x_pos, GROUND_Y - texture_size.y * 0.5)
+		bush_container.add_child(bush)
 
 
 func _spawn_buildings() -> void:

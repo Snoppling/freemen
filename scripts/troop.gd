@@ -8,12 +8,14 @@ const HALFLING_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v1_1.png"),
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v2_1.png"),
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v3_1.png"),
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v4_1.png"),
 ]
 
 const HALFLING_WALK_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v1_walk1.png"),
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v2_walk1.png"),
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v3_walk1.png"),
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v4_walk1.png"),
 ]
 
 const GOBLIN_TEXTURE: Texture2D = preload("res://assets/units/enemy_units/goblins/goblin_scavenger/goblin_scavenger_v1_1.png")
