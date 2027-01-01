@@ -1,72 +1,63 @@
-[gd_scene load_steps=6 format=3 uid="uid://e9a1n5p4q6y7f"]
+[gd_scene load_steps=5 format=3 uid="uid://bmainlane1scene"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/game_manager.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/enemy_ai.gd" id="2"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Sky" type="ColorRect" parent="."]
+offset_right = 1280.0
+offset_bottom = 520.0
+color = Color(0.6, 0.85, 0.9, 1)
+
+[node name="Ground" type="ColorRect" parent="."]
+offset_top = 520.0
 offset_right = 1280.0
 offset_bottom = 720.0
-color = Color(0.15, 0.18, 0.12, 1)
+color = Color(0.3, 0.2, 0.1, 1)
 
-[node name="PathLine" type="Line2D" parent="."]
-points = PackedVector2Array(-50, 360, 200, 360, 200, 150, 500, 150, 500, 550, 800, 550, 800, 250, 1100, 250, 1100, 360, 1330, 360)
-width = 40.0
-default_color = Color(0.4, 0.3, 0.2, 1)
+[node name="Grass" type="ColorRect" parent="."]
+offset_top = 520.0
+offset_right = 1280.0
+offset_bottom = 535.0
+color = Color(0.3, 0.55, 0.2, 1)
 
-[node name="GameManager" type="Node2D" parent="."]
+[node name="TroopContainer" type="Node2D" parent="."]
+
+[node name="EnemyAI" type="Node" parent="."]
 script = ExtResource("2")
-
-[node name="EnemyContainer" type="Node2D" parent="GameManager"]
-
-[node name="TowerContainer" type="Node2D" parent="GameManager"]
-
-[node name="ProjectileContainer" type="Node2D" parent="GameManager"]
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="HUD" type="Panel" parent="UI"]
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 400.0
-offset_bottom = 160.0
-
-[node name="GoldLabel" type="Label" parent="UI/HUD"]
+[node name="MoneyLabel" type="Label" parent="UI"]
 offset_left = 20.0
 offset_top = 15.0
-offset_right = 200.0
-offset_bottom = 40.0
-text = "Gold: 200"
+offset_right = 250.0
+offset_bottom = 45.0
+text = "Money: 60"
 
-[node name="LivesLabel" type="Label" parent="UI/HUD"]
-offset_left = 20.0
-offset_top = 45.0
-offset_right = 200.0
-offset_bottom = 70.0
-text = "Lives: 20"
-
-[node name="WaveLabel" type="Label" parent="UI/HUD"]
-offset_left = 20.0
-offset_top = 75.0
-offset_right = 200.0
-offset_bottom = 100.0
-text = "Wave: 0"
-
-[node name="NextWaveButton" type="Button" parent="UI/HUD"]
-offset_left = 20.0
-offset_top = 110.0
-offset_right = 180.0
-offset_bottom = 145.0
-text = "Start Wave"
-
-[node name="BuildButton" type="Button" parent="UI/HUD"]
+[node name="MoneyIcon" type="ColorRect" parent="UI"]
 offset_left = 200.0
-offset_top = 110.0
-offset_right = 370.0
-offset_bottom = 145.0
-text = "Build Tower (50g)"
+offset_top = 20.0
+offset_right = 215.0
+offset_bottom = 35.0
+color = Color(0.95, 0.8, 0.2, 1)
+
+[node name="RecruitButton" type="Button" parent="UI"]
+offset_left = 20.0
+offset_top = 640.0
+offset_right = 280.0
+offset_bottom = 690.0
+text = "Recruit Halflings (20g)"
+
+[node name="MessageLabel" type="Label" parent="UI"]
+offset_left = 320.0
+offset_top = 650.0
+offset_right = 960.0
+offset_bottom = 680.0
+text = "Recruit halfling militia to defend your longhouse!"
+horizontal_alignment = 1
 
 [node name="GameOverPanel" type="Panel" parent="UI"]
 visible = false
@@ -75,25 +66,15 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -100.0
-offset_right = 200.0
-offset_bottom = 100.0
+offset_left = -250.0
+offset_top = -80.0
+offset_right = 250.0
+offset_bottom = 80.0
 
-[node name="VBox" type="VBoxContainer" parent="UI/GameOverPanel"]
+[node name="GameOverLabel" type="Label" parent="UI/GameOverPanel"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = -20.0
-alignment = 1
-
-[node name="Title" type="Label" parent="UI/GameOverPanel/VBox"]
 text = "GAME OVER"
 horizontal_alignment = 1
-
-[node name="FinalWaveLabel" type="Label" parent="UI/GameOverPanel/VBox"]
-text = "You survived 0 waves!"
-horizontal_alignment = 1
+vertical_alignment = 1

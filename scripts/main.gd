@@ -1,90 +1,106 @@
 extends Node2D
 
-const TOWER_SCENE: PackedScene = preload("res://scenes/tower.tscn")
-const TOWER_COST := 50
+const TROOP_SCENE: PackedScene = preload("res://scenes/troop.tscn")
+const BUILDING_SCENE: PackedScene = preload("res://scenes/building.tscn")
 
-var selected_tower_type: String = "basic"
-var placing_tower: bool = false
-var ghost_tower: Node2D = null
+const HALFLING_COST: int = 20
+const HALFLINGS_PER_RECRUIT: int = 3
+const STARTING_MONEY: int = 60
+const PLAYER_INCOME: float = 5.0
 
-@onready var game_manager: Node2D = $GameManager
-@onready var gold_label: Label = $UI/HUD/GoldLabel
-@onready var lives_label: Label = $UI/HUD/LivesLabel
-@onready var wave_label: Label = $UI/HUD/WaveLabel
-@onready var next_wave_button: Button = $UI/HUD/NextWaveButton
-@onready var build_button: Button = $UI/HUD/BuildButton
+const GROUND_Y: float = 520.0
+const PLAYER_BUILDING_X: float = 120.0
+const ENEMY_BUILDING_X: float = 1160.0
+
+var player_money: float = STARTING_MONEY
+var game_active: bool = true
+var player_building: Node2D = null
+var enemy_building: Node2D = null
+
+@onready var troop_container: Node2D = $TroopContainer
+@onready var money_label: Label = $UI/MoneyLabel
+@onready var recruit_button: Button = $UI/RecruitButton
+@onready var message_label: Label = $UI/MessageLabel
 @onready var game_over_panel: Panel = $UI/GameOverPanel
-@onready var final_wave_label: Label = $UI/GameOverPanel/VBox/FinalWaveLabel
+@onready var game_over_label: Label = $UI/GameOverPanel/GameOverLabel
+@onready var enemy_ai: Node = $EnemyAI
 
 
 func _ready() -> void:
-	game_manager.gold_changed.connect(_on_gold_changed)
-	game_manager.lives_changed.connect(_on_lives_changed)
-	game_manager.wave_changed.connect(_on_wave_changed)
-	game_manager.game_over.connect(_on_game_over)
-	next_wave_button.pressed.connect(_on_next_wave_pressed)
-	build_button.pressed.connect(_on_build_pressed)
+	_spawn_buildings()
+	enemy_ai.setup(self)
+	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
+	recruit_button.pressed.connect(_on_recruit_pressed)
 	game_over_panel.visible = false
-	_on_gold_changed(game_manager.gold)
-	_on_lives_changed(game_manager.lives)
-	_on_wave_changed(game_manager.current_wave)
+	_update_money_label()
+	message_label.text = "Recruit halfling militia to defend your longhouse!"
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT and placing_tower:
-			_try_place_tower(get_global_mouse_position())
-		elif event.button_index == MOUSE_BUTTON_RIGHT and placing_tower:
-			_cancel_placement()
-
-
-func _process(_delta: float) -> void:
-	if placing_tower and is_instance_valid(ghost_tower):
-		ghost_tower.global_position = get_global_mouse_position()
-
-
-func _on_next_wave_pressed() -> void:
-	game_manager.start_next_wave()
-
-
-func _on_build_pressed() -> void:
-	if game_manager.gold < TOWER_COST:
+func _process(delta: float) -> void:
+	if not game_active:
 		return
-	placing_tower = true
-	ghost_tower = TOWER_SCENE.instantiate()
-	ghost_tower.modulate = Color(1, 1, 1, 0.5)
-	add_child(ghost_tower)
+	player_money += PLAYER_INCOME * delta
+	_update_money_label()
 
 
-func _try_place_tower(pos: Vector2) -> void:
-	if not game_manager.spend_gold(TOWER_COST):
-		_cancel_placement()
+func _spawn_buildings() -> void:
+	player_building = BUILDING_SCENE.instantiate()
+	add_child(player_building)
+	player_building.position = Vector2(PLAYER_BUILDING_X, GROUND_Y - 40)
+	player_building.setup(0, "Halfling Longhouse", 500)
+	player_building.destroyed.connect(_on_building_destroyed)
+
+	enemy_building = BUILDING_SCENE.instantiate()
+	add_child(enemy_building)
+	enemy_building.position = Vector2(ENEMY_BUILDING_X, GROUND_Y - 40)
+	enemy_building.setup(1, "Enemy Camp", 500)
+	enemy_building.destroyed.connect(_on_building_destroyed)
+
+
+func _on_recruit_pressed() -> void:
+	if not game_active:
 		return
-	var tower := TOWER_SCENE.instantiate()
-	game_manager.tower_container.add_child(tower)
-	tower.global_position = pos
-	_cancel_placement()
+	if player_money < HALFLING_COST:
+		message_label.text = "Not enough money! Need %dg" % HALFLING_COST
+		return
+
+	player_money -= HALFLING_COST
+	_update_money_label()
+	message_label.text = "Halfling militia recruited!"
+
+	for i in range(HALFLINGS_PER_RECRUIT):
+		var offset: float = (i - 1) * 25.0
+		_spawn_troop(0, PLAYER_BUILDING_X + 60 + offset)
 
 
-func _cancel_placement() -> void:
-	placing_tower = false
-	if is_instance_valid(ghost_tower):
-		ghost_tower.queue_free()
-		ghost_tower = null
+func _on_ai_spawn_troop(team: int) -> void:
+	if not game_active:
+		return
+	_spawn_troop(team, ENEMY_BUILDING_X - 60)
 
 
-func _on_gold_changed(amount: int) -> void:
-	gold_label.text = "Gold: %d" % amount
+func _spawn_troop(team: int, x_pos: float) -> void:
+	var troop := TROOP_SCENE.instantiate()
+	troop_container.add_child(troop)
+	troop.position.x = x_pos
+	var target_building: Node2D = enemy_building if team == 0 else player_building
+	troop.setup(team, GROUND_Y, target_building)
 
 
-func _on_lives_changed(amount: int) -> void:
-	lives_label.text = "Lives: %d" % amount
+func _update_money_label() -> void:
+	money_label.text = "Money: %d" % int(player_money)
 
 
-func _on_wave_changed(wave: int) -> void:
-	wave_label.text = "Wave: %d" % wave
-
-
-func _on_game_over() -> void:
-	final_wave_label.text = "You survived %d waves!" % game_manager.current_wave
+func _on_building_destroyed(building: Node2D) -> void:
+	if not game_active:
+		return
+	game_active = false
+	enemy_ai.ai_active = false
 	game_over_panel.visible = true
+
+	if building == enemy_building:
+		game_over_label.text = "VICTORY!\nThe enemy camp is destroyed!"
+		game_over_label.add_theme_color_override("font_color", Color.GREEN)
+	else:
+		game_over_label.text = "DEFEAT...\nYour longhouse has fallen."
+		game_over_label.add_theme_color_override("font_color", Color.RED)
