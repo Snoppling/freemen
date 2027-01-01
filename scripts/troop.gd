@@ -10,9 +10,17 @@ const HALFLING_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v3_1.png"),
 ]
 
+const HALFLING_WALK_VARIANTS: Array[Texture2D] = [
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v1_walk1.png"),
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v2_walk1.png"),
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v3_walk1.png"),
+]
+
 const GOBLIN_TEXTURE: Texture2D = preload("res://assets/units/enemy_units/goblins/goblin_scavenger/goblin_scavenger_v1_1.png")
 
 const UNIT_SPRITE_SCALE: float = 1.0
+const HALFLING_WALK_FRAME_COUNT: int = 6
+const HALFLING_WALK_FPS: float = 12.0
 
 var max_hp: int = 30
 var hp: int = 30
@@ -43,7 +51,7 @@ var bob_amplitude: float = 1.5
 var bob_frequency: float = 14.0
 var sprite_base_y: float = 0.0
 
-@onready var body_sprite: Sprite2D = $Body
+@onready var body_sprite: AnimatedSprite2D = $Body
 
 
 func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
@@ -56,17 +64,39 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
 	bob_phase = randf() * TAU
 	bob_timer = randf() * TAU
 
+	var frames := SpriteFrames.new()
+	frames.add_animation(&"idle")
 	if team == 0 and HALFLING_VARIANTS.size() > 0:
-		body_sprite.texture = HALFLING_VARIANTS[randi() % HALFLING_VARIANTS.size()]
+		var variant_index: int = randi() % HALFLING_VARIANTS.size()
+		var idle_texture: Texture2D = HALFLING_VARIANTS[variant_index]
+		frames.add_frame(&"idle", idle_texture)
+		_add_walk_animation(frames, HALFLING_WALK_VARIANTS[variant_index], idle_texture.get_size())
 	else:
-		body_sprite.texture = GOBLIN_TEXTURE
+		frames.add_frame(&"idle", GOBLIN_TEXTURE)
+
+	body_sprite.sprite_frames = frames
 	body_sprite.scale = Vector2(UNIT_SPRITE_SCALE, UNIT_SPRITE_SCALE)
 	body_sprite.modulate = Color(1, 1, 1)
+	body_sprite.play(&"idle")
 
 	sprite_base_y = body_sprite.position.y
 
 	add_to_group("troops")
 	add_to_group("team_%d" % team)
+
+
+func _add_walk_animation(frames: SpriteFrames, walk_sheet: Texture2D, frame_size: Vector2) -> void:
+	frames.add_animation(&"walk")
+	frames.set_animation_speed(&"walk", HALFLING_WALK_FPS)
+	frames.set_animation_loop(&"walk", true)
+
+	var sheet_size: Vector2 = walk_sheet.get_size()
+	for frame_index in range(HALFLING_WALK_FRAME_COUNT):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = walk_sheet
+		var x_offset: int = roundi(float(frame_index) * (sheet_size.x - frame_size.x) / float(HALFLING_WALK_FRAME_COUNT - 1))
+		atlas.region = Rect2(Vector2(x_offset, 0), frame_size)
+		frames.add_frame(&"walk", atlas)
 
 
 func _physics_process(delta: float) -> void:
@@ -76,20 +106,31 @@ func _physics_process(delta: float) -> void:
 	if attack_timer > 0.0:
 		attack_timer -= delta
 
-	var is_moving: bool = false
+	var previous_position: Vector2 = position
 
 	if state == State.WALKING and abs(position.y - target_lane_y) > 0.5:
 		position.y = move_toward(position.y, target_lane_y, LANE_CHANGE_SPEED * delta)
 
 	match state:
 		State.WALKING:
-			is_moving = _walk(delta)
+			_walk(delta)
 		State.FIGHTING:
 			_fight(delta)
 		State.ATTACKING_BUILDING:
 			_attack_building(delta)
 
-	_update_bob(delta, is_moving)
+	var is_moving: bool = position.distance_squared_to(previous_position) > 0.0001
+	_update_animation(delta, is_moving)
+
+
+func _update_animation(delta: float, is_moving: bool) -> void:
+	if team != 0:
+		_update_bob(delta, is_moving)
+		return
+
+	var next_animation: StringName = &"walk" if is_moving else &"idle"
+	if body_sprite.animation != next_animation:
+		body_sprite.play(next_animation)
 
 
 func _update_bob(delta: float, is_moving: bool) -> void:
@@ -100,25 +141,24 @@ func _update_bob(delta: float, is_moving: bool) -> void:
 		body_sprite.position.y = lerp(body_sprite.position.y, sprite_base_y, delta * 10.0)
 
 
-func _walk(delta: float) -> bool:
+func _walk(delta: float) -> void:
 	var enemy = _find_enemy_in_range()
 	if enemy != null:
 		target_troop = enemy
 		state = State.FIGHTING
-		return false
+		return
 
 	if enemy_building != null and is_instance_valid(enemy_building):
 		var dist_to_building: float = abs(position.x - enemy_building.position.x)
 		if dist_to_building < 70.0:
 			state = State.ATTACKING_BUILDING
-			return false
+			return
 
 	if _is_blocked_by_friendly():
 		_try_change_lane()
-		return false
+		return
 
 	_move_forward(delta)
-	return true
 
 
 func _try_change_lane() -> void:
