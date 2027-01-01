@@ -58,8 +58,8 @@ theme_override_font_sizes/font_size = 20
 
 [node name="RecruitButton" type="TextureButton" parent="UI"]
 offset_left = 20.0
-offset_top = 569.0
-offset_right = 116.0
+offset_top = 580.0
+offset_right = 105.0
 offset_bottom = 665.0
 texture_normal = ExtResource("6")
 ignore_texture_size = true
@@ -73,18 +73,18 @@ mouse_filter = 2
 color = Color(0.05, 0.05, 0.05, 0.55)
 
 [node name="RecruitCostIcon" type="TextureRect" parent="UI"]
-offset_left = 24.0
-offset_top = 674.0
-offset_right = 56.0
-offset_bottom = 706.0
+offset_left = 22.0
+offset_top = 678.0
+offset_right = 46.0
+offset_bottom = 702.0
 texture = ExtResource("5")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="RecruitCostLabel" type="Label" parent="UI"]
-offset_left = 64.0
+offset_left = 52.0
 offset_top = 670.0
-offset_right = 120.0
+offset_right = 103.0
 offset_bottom = 710.0
 text = ": 20"
 vertical_alignment = 1
