@@ -76,7 +76,8 @@ func _on_recruit_pressed() -> void:
 func _on_ai_spawn_troop(team: int) -> void:
 	if not game_active:
 		return
-	_spawn_troop(team, ENEMY_BUILDING_X - 60)
+	var offset: float = randf_range(-30.0, 30.0)
+	_spawn_troop(team, ENEMY_BUILDING_X - 60 + offset)
 
 
 func _spawn_troop(team: int, x_pos: float) -> void:

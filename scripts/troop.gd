@@ -10,8 +10,8 @@ var damage: int = 5
 var attack_interval: float = 1.0
 var attack_timer: float = 0.0
 var move_speed: float = 60.0
-var attack_range: float = 35.0
-var detection_range: float = 80.0
+var attack_range: float = 24.0
+var detection_range: float = 50.0
 var team: int = 0
 var troop_name: String = "Halfling Militia"
 var state: State = State.WALKING
@@ -71,11 +71,10 @@ func _walk(delta: float) -> void:
 			state = State.ATTACKING_BUILDING
 			return
 
-	var dir: float = 1.0 if team == 0 else -1.0
-	position.x += dir * move_speed * delta
+	_move_forward(delta)
 
 
-func _fight(_delta: float) -> void:
+func _fight(delta: float) -> void:
 	if not is_instance_valid(target_troop) or target_troop.is_dead:
 		target_troop = null
 		state = State.WALKING
@@ -84,7 +83,7 @@ func _fight(_delta: float) -> void:
 	var dist: float = abs(position.x - target_troop.position.x)
 	if dist > attack_range:
 		var dir: float = sign(target_troop.position.x - position.x)
-		position.x += dir * move_speed * _delta
+		position.x += dir * move_speed * delta
 		return
 
 	if attack_timer <= 0.0:
@@ -102,20 +101,27 @@ func _attack_building(_delta: float) -> void:
 		enemy_building.take_damage(damage)
 
 
+func _move_forward(delta: float) -> void:
+	var dir: float = 1.0 if team == 0 else -1.0
+	position.x += dir * move_speed * delta
+
+
 func _find_enemy_in_range() -> Node2D:
 	var enemies: Array = get_tree().get_nodes_in_group("team_%d" % (1 - team))
 	var closest: Node2D = null
 	var closest_dist: float = detection_range
+	var forward_dir: float = 1.0 if team == 0 else -1.0
 
 	for enemy in enemies:
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
 		var dist: float = abs(position.x - enemy.position.x)
-		if dist < closest_dist:
-			var dir: float = 1.0 if team == 0 else -1.0
-			if sign(enemy.position.x - position.x) == dir or dist < attack_range:
-				closest = enemy
-				closest_dist = dist
+		if dist >= closest_dist:
+			continue
+		var enemy_dir: float = sign(enemy.position.x - position.x)
+		if enemy_dir == forward_dir or dist <= attack_range:
+			closest = enemy
+			closest_dist = dist
 
 	return closest
 
