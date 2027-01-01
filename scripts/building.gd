@@ -5,25 +5,21 @@ signal destroyed(building: Node2D)
 var max_hp: int = 500
 var hp: int = 500
 var team: int = 0
-var building_name: String = "Longhouse"
 var is_destroyed: bool = false
 
 @onready var body_sprite: Sprite2D = $Body
 @onready var hp_bar_bg: ColorRect = $HPBarBG
 @onready var hp_bar_fill: ColorRect = $HPBarFill
-@onready var name_label: Label = $NameLabel
 
 
-func setup(p_team: int, p_name: String, p_hp: int) -> void:
+func setup(p_team: int, p_hp: int) -> void:
 	team = p_team
-	building_name = p_name
 	max_hp = p_hp
 	hp = p_hp
 	if team == 0:
 		body_sprite.modulate = Color(1, 1, 1)
 	else:
 		body_sprite.modulate = Color(0.8, 0.5, 0.5)
-	name_label.text = p_name
 	_update_hp_bar()
 
 

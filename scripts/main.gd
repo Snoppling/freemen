@@ -33,7 +33,9 @@ var recruit_cooldown_timer: float = 0.0
 @onready var bush_container: Node2D = $BushContainer
 @onready var troop_container: Node2D = $TroopContainer
 @onready var money_label: Label = $UI/MoneyLabel
-@onready var recruit_button: Button = $UI/RecruitButton
+@onready var recruit_button: TextureButton = $UI/RecruitButton
+@onready var recruit_cooldown_overlay: ColorRect = $UI/RecruitButton/CooldownOverlay
+@onready var recruit_cost_label: Label = $UI/RecruitCostLabel
 @onready var message_label: Label = $UI/MessageLabel
 @onready var game_over_panel: Panel = $UI/GameOverPanel
 @onready var game_over_label: Label = $UI/GameOverPanel/GameOverLabel
@@ -47,6 +49,7 @@ func _ready() -> void:
 	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
 	recruit_button.pressed.connect(_on_recruit_pressed)
 	game_over_panel.visible = false
+	recruit_cost_label.text = ": %d" % HALFLING_COST
 	_update_money_label()
 	message_label.text = "Recruit halfling militia to defend your longhouse!"
 
@@ -58,12 +61,15 @@ func _process(delta: float) -> void:
 	_update_money_label()
 
 	if recruit_cooldown_timer > 0.0:
-		recruit_cooldown_timer -= delta
-		recruit_button.disabled = true
-		recruit_button.text = "Recruiting... %.1fs" % max(recruit_cooldown_timer, 0.0)
-		if recruit_cooldown_timer <= 0.0:
-			recruit_button.disabled = false
-			recruit_button.text = "Recruit Halflings (%dg)" % HALFLING_COST
+		recruit_cooldown_timer = max(recruit_cooldown_timer - delta, 0.0)
+		recruit_button.disabled = recruit_cooldown_timer > 0.0
+		_update_cooldown_overlay()
+
+
+func _update_cooldown_overlay() -> void:
+	var cooldown_progress: float = 1.0 - recruit_cooldown_timer / RECRUIT_COOLDOWN
+	recruit_cooldown_overlay.visible = recruit_cooldown_timer > 0.0
+	recruit_cooldown_overlay.offset_top = recruit_button.size.y * cooldown_progress
 
 
 func _spawn_bushes() -> void:
@@ -85,14 +91,14 @@ func _spawn_buildings() -> void:
 	add_child(player_building)
 	move_child(player_building, troop_container.get_index())
 	player_building.position = Vector2(PLAYER_BUILDING_X, BUILDING_Y)
-	player_building.setup(0, "Halfling Longhouse", 500)
+	player_building.setup(0, 500)
 	player_building.destroyed.connect(_on_building_destroyed)
 
 	enemy_building = BUILDING_SCENE.instantiate()
 	add_child(enemy_building)
 	move_child(enemy_building, troop_container.get_index())
 	enemy_building.position = Vector2(ENEMY_BUILDING_X, BUILDING_Y)
-	enemy_building.setup(1, "Enemy Camp", 500)
+	enemy_building.setup(1, 500)
 	enemy_building.destroyed.connect(_on_building_destroyed)
 
 
@@ -107,6 +113,8 @@ func _on_recruit_pressed() -> void:
 
 	player_money -= HALFLING_COST
 	recruit_cooldown_timer = RECRUIT_COOLDOWN
+	recruit_button.disabled = true
+	_update_cooldown_overlay()
 	_update_money_label()
 	message_label.text = "Halfling militia recruited!"
 
