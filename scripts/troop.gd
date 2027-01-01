@@ -10,6 +10,11 @@ const HALFLING_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v3_1.png"),
 ]
 
+const GOBLIN_TEXTURE: Texture2D = preload("res://assets/units/enemy_units/goblins/goblin_scavenger/goblin_scavenger_v1_1.png")
+
+const HALFLING_SPRITE_SCALE: float = 0.5
+const GOBLIN_SPRITE_SCALE: float = 1.8
+
 var max_hp: int = 30
 var hp: int = 30
 var damage: int = 5
@@ -18,7 +23,7 @@ var attack_timer: float = 0.0
 var move_speed: float = 60.0
 var attack_range: float = 24.0
 var detection_range: float = 50.0
-var friendly_spacing: float = 18.0
+var friendly_spacing: float = 23.0
 var team: int = 0
 var troop_name: String = "Halfling Militia"
 var state: State = State.WALKING
@@ -56,9 +61,12 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
 
 	if team == 0 and HALFLING_VARIANTS.size() > 0:
 		body_sprite.texture = HALFLING_VARIANTS[randi() % HALFLING_VARIANTS.size()]
+		body_sprite.scale = Vector2(HALFLING_SPRITE_SCALE, HALFLING_SPRITE_SCALE)
 		body_sprite.modulate = Color(1, 1, 1)
 	else:
-		body_sprite.modulate = Color(0.8, 0.4, 0.4)
+		body_sprite.texture = GOBLIN_TEXTURE
+		body_sprite.scale = Vector2(GOBLIN_SPRITE_SCALE, GOBLIN_SPRITE_SCALE)
+		body_sprite.modulate = Color(1, 1, 1)
 
 	sprite_base_y = body_sprite.position.y
 
