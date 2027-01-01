@@ -9,8 +9,8 @@ const STARTING_MONEY: int = 60
 const PLAYER_INCOME: float = 5.0
 
 const GROUND_Y: float = 500.0
-const PLAYER_BUILDING_X: float = 120.0
-const ENEMY_BUILDING_X: float = 1160.0
+const PLAYER_BUILDING_X: float = 200.0
+const ENEMY_BUILDING_X: float = 2360.0
 
 var player_money: float = STARTING_MONEY
 var game_active: bool = true
