@@ -18,7 +18,7 @@ var attack_timer: float = 0.0
 var move_speed: float = 60.0
 var attack_range: float = 24.0
 var detection_range: float = 50.0
-var friendly_spacing: float = 28.0
+var friendly_spacing: float = 18.0
 var team: int = 0
 var troop_name: String = "Halfling Militia"
 var state: State = State.WALKING
@@ -26,11 +26,17 @@ var target_troop: Node2D = null
 var enemy_building: Node2D = null
 var is_dead: bool = false
 
+const LANE_MIN_Y: float = 515.0
+const LANE_MAX_Y: float = 555.0
+const LANE_CHANGE_STEP: float = 14.0
+const LANE_CHANGE_SPEED: float = 40.0
+
 var lane_y: float = 0.0
+var target_lane_y: float = 0.0
 var bob_timer: float = 0.0
 var bob_phase: float = 0.0
-var bob_amplitude: float = 3.0
-var bob_frequency: float = 10.0
+var bob_amplitude: float = 1.5
+var bob_frequency: float = 14.0
 var sprite_base_y: float = 0.0
 
 @onready var body_sprite: Sprite2D = $Body
@@ -41,6 +47,7 @@ var sprite_base_y: float = 0.0
 func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
 	team = p_team
 	lane_y = p_lane_y
+	target_lane_y = p_lane_y
 	position.y = p_lane_y
 	enemy_building = p_enemy_building
 
@@ -68,6 +75,9 @@ func _physics_process(delta: float) -> void:
 		attack_timer -= delta
 
 	var is_moving: bool = false
+
+	if state == State.WALKING and abs(position.y - target_lane_y) > 0.5:
+		position.y = move_toward(position.y, target_lane_y, LANE_CHANGE_SPEED * delta)
 
 	match state:
 		State.WALKING:
@@ -102,9 +112,43 @@ func _walk(delta: float) -> bool:
 			return false
 
 	if _is_blocked_by_friendly():
+		_try_change_lane()
 		return false
 
 	_move_forward(delta)
+	return true
+
+
+func _try_change_lane() -> void:
+	if abs(position.y - target_lane_y) > 1.0:
+		return
+
+	var directions: Array[float] = [-1.0, 1.0]
+	directions.shuffle()
+
+	for dir in directions:
+		var new_y: float = position.y + dir * LANE_CHANGE_STEP
+		if new_y < LANE_MIN_Y or new_y > LANE_MAX_Y:
+			continue
+		if _is_lane_clear(new_y):
+			target_lane_y = new_y
+			return
+
+
+func _is_lane_clear(check_y: float) -> bool:
+	var allies: Array = get_tree().get_nodes_in_group("team_%d" % team)
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+
+	for ally in allies:
+		if ally == self or not is_instance_valid(ally) or ally.is_dead:
+			continue
+		var dy: float = abs(ally.position.y - check_y)
+		if dy > 12.0:
+			continue
+		var dx: float = ally.position.x - position.x
+		if sign(dx) == forward_dir and abs(dx) < friendly_spacing + 8.0:
+			return false
+
 	return true
 
 
