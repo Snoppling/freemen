@@ -40,8 +40,8 @@ var target_troop: Node2D = null
 var enemy_building: Node2D = null
 var is_dead: bool = false
 
-const LANE_MIN_Y: float = 515.0
-const LANE_MAX_Y: float = 555.0
+const LANE_MIN_Y: float = 612.0
+const LANE_MAX_Y: float = 637.0
 const LANE_CHANGE_STEP: float = 14.0
 const LANE_CHANGE_SPEED: float = 40.0
 

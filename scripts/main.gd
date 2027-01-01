@@ -7,6 +7,7 @@ const BUSH_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/terrain/background_terrain/bush2.png"),
 	preload("res://assets/terrain/background_terrain/bush3.png"),
 ]
+const SIDE_BUSH_TEXTURE: Texture2D = preload("res://assets/terrain/ground_terrain/bush_ground1.png")
 
 const HALFLING_COST: int = 20
 const HALFLINGS_PER_RECRUIT: int = 3
@@ -16,13 +17,20 @@ const RECRUIT_COOLDOWN: float = 3.0
 
 const WORLD_WIDTH: float = 2560.0
 const GROUND_Y: float = 500.0
+const PATH_Y_MIN: float = GROUND_Y + 114.0
+const PATH_Y_MAX: float = GROUND_Y + 142.0
 const BUSH_SPACING: float = 320.0
 const BUSH_BURIED_FRACTION: float = 0.5
-const LANE_Y_MIN: float = 515.0
-const LANE_Y_MAX: float = 555.0
+const SIDE_BUSHES_PER_SIDE: int = 6
+const UPPER_SIDE_BUSH_BASE_MIN: float = GROUND_Y + 93.0
+const UPPER_SIDE_BUSH_BASE_MAX: float = GROUND_Y + 112.0
+const LOWER_SIDE_BUSH_BASE_MIN: float = GROUND_Y + 205.0
+const LOWER_SIDE_BUSH_BASE_MAX: float = GROUND_Y + 236.0
+const LANE_Y_MIN: float = PATH_Y_MIN - 2.0
+const LANE_Y_MAX: float = PATH_Y_MAX - 5.0
 const PLAYER_BUILDING_X: float = 200.0
 const ENEMY_BUILDING_X: float = 2360.0
-const BUILDING_Y: float = 535.0
+const BUILDING_Y: float = (PATH_Y_MIN + PATH_Y_MAX) * 0.5
 
 var player_money: float = STARTING_MONEY
 var game_active: bool = true
@@ -31,6 +39,7 @@ var enemy_building: Node2D = null
 var recruit_cooldown_timer: float = 0.0
 
 @onready var bush_container: Node2D = $BushContainer
+@onready var side_bush_container: Node2D = $SideBushContainer
 @onready var troop_container: Node2D = $TroopContainer
 @onready var money_label: Label = $UI/MoneyLabel
 @onready var recruit_button: TextureButton = $UI/RecruitButton
@@ -44,6 +53,7 @@ var recruit_cooldown_timer: float = 0.0
 
 func _ready() -> void:
 	_spawn_bushes()
+	_spawn_side_bushes()
 	_spawn_buildings()
 	enemy_ai.setup(self)
 	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
@@ -84,6 +94,26 @@ func _spawn_bushes() -> void:
 		bush.texture = texture
 		bush.position = Vector2(x_pos, GROUND_Y - texture_size.y * (0.5 - BUSH_BURIED_FRACTION))
 		bush_container.add_child(bush)
+
+
+func _spawn_side_bushes() -> void:
+	var texture_size: Vector2 = SIDE_BUSH_TEXTURE.get_size()
+	var half_width: float = texture_size.x * 0.5
+	var half_height: float = texture_size.y * 0.5
+	var slot_width: float = WORLD_WIDTH / float(SIDE_BUSHES_PER_SIDE)
+	for side in range(2):
+		for i in range(SIDE_BUSHES_PER_SIDE):
+			var slot_start: float = float(i) * slot_width
+			var x_pos: float = randf_range(slot_start + half_width, slot_start + slot_width - half_width)
+			var base_y: float = 0.0
+			if side == 0:
+				base_y = randf_range(UPPER_SIDE_BUSH_BASE_MIN, UPPER_SIDE_BUSH_BASE_MAX)
+			else:
+				base_y = randf_range(LOWER_SIDE_BUSH_BASE_MIN, LOWER_SIDE_BUSH_BASE_MAX)
+			var bush := Sprite2D.new()
+			bush.texture = SIDE_BUSH_TEXTURE
+			bush.position = Vector2(x_pos, base_y - half_height)
+			side_bush_container.add_child(bush)
 
 
 func _spawn_buildings() -> void:

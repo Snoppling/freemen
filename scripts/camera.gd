@@ -3,8 +3,8 @@ extends Camera2D
 var scroll_speed: float = 700.0
 
 const WORLD_WIDTH: float = 2560.0
-const WORLD_Y_MIN: float = -120.0
-const WORLD_Y_MAX: float = 840.0
+const WORLD_Y_MIN: float = -380.0
+const WORLD_Y_MAX: float = 1060.0
 
 
 func _ready() -> void:
@@ -12,7 +12,7 @@ func _ready() -> void:
 	limit_right = int(WORLD_WIDTH)
 	limit_top = int(WORLD_Y_MIN)
 	limit_bottom = int(WORLD_Y_MAX)
-	position = Vector2(640, 360)
+	position = Vector2(640, 340)
 
 
 func _process(delta: float) -> void:
