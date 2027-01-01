@@ -13,7 +13,7 @@ const HALFLING_VARIANTS: Array[Texture2D] = [
 const GOBLIN_TEXTURE: Texture2D = preload("res://assets/units/enemy_units/goblins/goblin_scavenger/goblin_scavenger_v1_1.png")
 
 const HALFLING_SPRITE_SCALE: float = 0.5
-const GOBLIN_SPRITE_SCALE: float = 1.8
+const GOBLIN_SPRITE_SCALE: float = 0.9
 
 var max_hp: int = 30
 var hp: int = 30
