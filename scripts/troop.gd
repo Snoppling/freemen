@@ -4,6 +4,12 @@ signal died(troop: Node2D)
 
 enum State { WALKING, FIGHTING, ATTACKING_BUILDING }
 
+const HALFLING_VARIANTS: Array[Texture2D] = [
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v1_1.png"),
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v2_1.png"),
+	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v3_1.png"),
+]
+
 var max_hp: int = 30
 var hp: int = 30
 var damage: int = 5
@@ -20,19 +26,35 @@ var target_troop: Node2D = null
 var enemy_building: Node2D = null
 var is_dead: bool = false
 
-@onready var body_rect: ColorRect = $Body
+var lane_y: float = 0.0
+var bob_timer: float = 0.0
+var bob_phase: float = 0.0
+var bob_amplitude: float = 3.0
+var bob_frequency: float = 10.0
+var sprite_base_y: float = 0.0
+
+@onready var body_sprite: Sprite2D = $Body
 @onready var hp_bar_bg: ColorRect = $HPBarBG
 @onready var hp_bar_fill: ColorRect = $HPBarFill
 
 
 func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
 	team = p_team
+	lane_y = p_lane_y
 	position.y = p_lane_y
 	enemy_building = p_enemy_building
-	if team == 0:
-		body_rect.color = Color(0.4, 0.7, 0.3)
+
+	bob_phase = randf() * TAU
+	bob_timer = randf() * TAU
+
+	if team == 0 and HALFLING_VARIANTS.size() > 0:
+		body_sprite.texture = HALFLING_VARIANTS[randi() % HALFLING_VARIANTS.size()]
+		body_sprite.modulate = Color(1, 1, 1)
 	else:
-		body_rect.color = Color(0.7, 0.3, 0.3)
+		body_sprite.modulate = Color(0.8, 0.4, 0.4)
+
+	sprite_base_y = body_sprite.position.y
+
 	add_to_group("troops")
 	add_to_group("team_%d" % team)
 	_update_hp_bar()
@@ -45,32 +67,45 @@ func _physics_process(delta: float) -> void:
 	if attack_timer > 0.0:
 		attack_timer -= delta
 
+	var is_moving: bool = false
+
 	match state:
 		State.WALKING:
-			_walk(delta)
+			is_moving = _walk(delta)
 		State.FIGHTING:
 			_fight(delta)
 		State.ATTACKING_BUILDING:
 			_attack_building(delta)
 
+	_update_bob(delta, is_moving)
 
-func _walk(delta: float) -> void:
+
+func _update_bob(delta: float, is_moving: bool) -> void:
+	if is_moving:
+		bob_timer += delta * bob_frequency
+		body_sprite.position.y = sprite_base_y + sin(bob_timer + bob_phase) * bob_amplitude
+	else:
+		body_sprite.position.y = lerp(body_sprite.position.y, sprite_base_y, delta * 10.0)
+
+
+func _walk(delta: float) -> bool:
 	var enemy = _find_enemy_in_range()
 	if enemy != null:
 		target_troop = enemy
 		state = State.FIGHTING
-		return
+		return false
 
 	if enemy_building != null and is_instance_valid(enemy_building):
 		var dist_to_building: float = abs(position.x - enemy_building.position.x)
 		if dist_to_building < 70.0:
 			state = State.ATTACKING_BUILDING
-			return
+			return false
 
 	if _is_blocked_by_friendly():
-		return
+		return false
 
 	_move_forward(delta)
+	return true
 
 
 func _fight(delta: float) -> void:
