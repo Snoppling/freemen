@@ -3,7 +3,7 @@ extends Node
 signal spawn_troop(team: int)
 
 var money: float = 30.0
-var money_per_second: float = 10.0
+var money_per_second: float = 5.0
 var save_threshold: float = 60.0
 var troop_cost: float = 20.0
 var ai_active: bool = true

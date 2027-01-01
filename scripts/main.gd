@@ -5,8 +5,8 @@ const BUILDING_SCENE: PackedScene = preload("res://scenes/building.tscn")
 
 const HALFLING_COST: int = 20
 const HALFLINGS_PER_RECRUIT: int = 3
-const STARTING_MONEY: int = 60
-const PLAYER_INCOME: float = 5.0
+const STARTING_MONEY: int = 0
+const PLAYER_INCOME: float = 2.5
 const RECRUIT_COOLDOWN: float = 3.0
 
 const GROUND_Y: float = 500.0
@@ -14,7 +14,7 @@ const LANE_Y_MIN: float = 515.0
 const LANE_Y_MAX: float = 555.0
 const PLAYER_BUILDING_X: float = 200.0
 const ENEMY_BUILDING_X: float = 2360.0
-const BUILDING_Y: float = 510.0
+const BUILDING_Y: float = 560.0
 
 var player_money: float = STARTING_MONEY
 var game_active: bool = true
