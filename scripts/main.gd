@@ -51,8 +51,8 @@ const PLAYER_BUILDING_X: float = 200.0
 const ENEMY_BUILDING_X: float = WORLD_WIDTH - 200.0
 const BUILDING_Y: float = GROUND_Y + 20.0
 const BUILDING_Z_INDEX: int = 10
-const SPAWN_BEHIND_BUILDING_OFFSET: float = 100.0
-const SPAWN_TROOP_SPACING: float = 16.0
+const SPAWN_BEHIND_BUILDING_OFFSET: float = 80.0
+const SPAWN_TROOP_SPACING: float = 20.0
 
 @export var terrain_type: TerrainType = TerrainType.PINE_FOREST
 

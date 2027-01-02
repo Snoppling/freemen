@@ -25,6 +25,12 @@ const UNIT_SPRITE_SCALE: float = 0.32
 const HALFLING_WALK_FRAME_COUNT: int = 6
 const HALFLING_WALK_FPS: float = 12.0
 const SPAWN_CLEAR_OFFSET: float = 120.0
+const SPAWN_Y_OFFSET: float = -35.0
+const FORMATION_DEPTH_MIN: float = 24.0
+const FORMATION_DEPTH_MAX: float = 64.0
+const FORMATION_LANE_OFFSET_MAX: float = 32.0
+const FRIENDLY_SEPARATION_X: float = 24.0
+const FRIENDLY_SEPARATION_Y: float = 20.0
 
 var max_hp: int = GAME_STATS.HALFLING_HP
 var hp: int = GAME_STATS.HALFLING_HP
@@ -48,11 +54,14 @@ var is_dead: bool = false
 const LANE_MIN_Y: float = 540.0
 const LANE_MAX_Y: float = 600.0
 const LANE_ATTACK_RANGE: float = 12.0
+const ATTACK_RANGE_TOLERANCE: float = 0.75
 const LANE_CHANGE_STEP: float = 14.0
 const LANE_CHANGE_SPEED: float = 40.0
 
 var lane_y: float = 0.0
 var target_lane_y: float = 0.0
+var formation_depth: float = 0.0
+var formation_lane_offset: float = 0.0
 var bob_timer: float = 0.0
 var bob_phase: float = 0.0
 var bob_amplitude: float = 1.5
@@ -78,8 +87,10 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D, p_spawn_build
 	if has_cleared_spawn_building:
 		position.y = lane_y
 	else:
-		position.y = spawn_building.position.y
+		position.y = spawn_building.position.y + SPAWN_Y_OFFSET
 		target_lane_y = position.y
+	formation_depth = randf_range(FORMATION_DEPTH_MIN, FORMATION_DEPTH_MAX)
+	formation_lane_offset = randf_range(-FORMATION_LANE_OFFSET_MAX, FORMATION_LANE_OFFSET_MAX)
 
 	bob_phase = randf() * TAU
 	bob_timer = randf() * TAU
@@ -187,6 +198,7 @@ func _physics_process(delta: float) -> void:
 		State.ATTACKING_BUILDING:
 			_attack_building(delta)
 
+	_apply_friendly_separation(delta)
 	var is_moving: bool = position.distance_squared_to(previous_position) > 0.0001
 	_update_animation(delta, is_moving)
 
@@ -279,6 +291,67 @@ func _is_lane_clear(check_y: float) -> bool:
 	return true
 
 
+func _get_formation_position(target: Node2D) -> Vector2:
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+	var depth: float = 0.0
+	var lane_offset: float = 0.0
+	if not _is_frontline_ally(target):
+		depth = formation_depth
+		lane_offset = formation_lane_offset
+	return Vector2(
+		target.position.x - forward_dir * (attack_range + depth),
+		clampf(target.position.y + lane_offset, LANE_MIN_Y, LANE_MAX_Y)
+	)
+
+
+func _is_frontline_ally(target: Node2D) -> bool:
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+	var self_rank: float = position.x * forward_dir
+	var self_id: int = get_instance_id()
+	for ally in get_tree().get_nodes_in_group("team_%d" % team):
+		if ally == self or not is_instance_valid(ally) or ally.is_dead or ally.target_troop != target:
+			continue
+		var ally_rank: float = ally.position.x * forward_dir
+		if ally_rank > self_rank + 0.5:
+			return false
+		if is_equal_approx(ally_rank, self_rank) and ally.get_instance_id() < self_id:
+			return false
+	return true
+
+
+func _apply_friendly_separation(_delta: float) -> void:
+	if not has_cleared_spawn_building:
+		return
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+	var self_id: int = get_instance_id()
+	for ally in get_tree().get_nodes_in_group("team_%d" % team):
+		if ally == self or not is_instance_valid(ally) or ally.is_dead:
+			continue
+		var offset: Vector2 = position - ally.position
+		if abs(offset.x) >= FRIENDLY_SEPARATION_X or abs(offset.y) >= FRIENDLY_SEPARATION_Y:
+			continue
+		var self_rank: float = position.x * forward_dir
+		var ally_rank: float = ally.position.x * forward_dir
+		if self_rank > ally_rank + 0.5:
+			continue
+		if is_equal_approx(self_rank, ally_rank) and self_id < ally.get_instance_id():
+			continue
+		var lane_direction: float = sign(offset.y)
+		if is_zero_approx(lane_direction):
+			lane_direction = -1.0 if self_id % 2 == 0 else 1.0
+		if position.y <= LANE_MIN_Y and lane_direction < 0.0:
+			lane_direction = 1.0
+		elif position.y >= LANE_MAX_Y and lane_direction > 0.0:
+			lane_direction = -1.0
+		var depth_correction: float = FRIENDLY_SEPARATION_X - abs(offset.x)
+		var lane_target_y: float = clampf(ally.position.y + lane_direction * FRIENDLY_SEPARATION_Y, LANE_MIN_Y, LANE_MAX_Y)
+		var lane_correction: float = abs(lane_target_y - position.y)
+		if lane_correction <= depth_correction and abs(lane_target_y - ally.position.y) >= FRIENDLY_SEPARATION_Y - 0.01:
+			position.y = lane_target_y
+		else:
+			position.x -= forward_dir * depth_correction
+
+
 func _fight(delta: float) -> void:
 	var enemy: Node2D = _find_frontmost_enemy()
 	if enemy == null:
@@ -287,19 +360,21 @@ func _fight(delta: float) -> void:
 		return
 
 	target_troop = enemy
-	var desired_lane_y: float = clampf(target_troop.position.y, LANE_MIN_Y, LANE_MAX_Y)
-	if abs(position.y - desired_lane_y) <= 0.5 or _is_lane_clear(desired_lane_y):
-		target_lane_y = desired_lane_y
+	var desired_position: Vector2 = _get_formation_position(target_troop)
+	if abs(position.y - desired_position.y) <= 0.5 or _is_lane_clear(desired_position.y):
+		target_lane_y = desired_position.y
+	var desired_dx: float = desired_position.x - position.x
+	if abs(desired_dx) > 0.5:
+		position.x += sign(desired_dx) * minf(move_speed * delta, abs(desired_dx))
+		return
+
 	var forward_dir: float = 1.0 if team == 0 else -1.0
 	var forward_dist: float = (target_troop.position.x - position.x) * forward_dir
-	if forward_dist > attack_range:
-		position.x += forward_dir * minf(move_speed * delta, forward_dist - attack_range)
-		return
 	if forward_dist < -attack_range:
 		target_troop = null
 		state = State.WALKING
 		return
-	if abs(position.y - target_troop.position.y) > LANE_ATTACK_RANGE:
+	if forward_dist > attack_range + ATTACK_RANGE_TOLERANCE or abs(position.y - target_troop.position.y) > LANE_ATTACK_RANGE + ATTACK_RANGE_TOLERANCE:
 		return
 
 	if attack_timer <= 0.0:
