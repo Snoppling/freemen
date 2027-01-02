@@ -35,13 +35,13 @@ const PINE_BACK_TINT: Color = Color(0.8, 0.8, 0.8, 1.0)
 const PINE_BACK_PARALLAX: float = 0.94
 const PINE_Y_OFFSET: float = 10.0
 const SPARSE_PINE_CLUSTER_DIVISOR: int = 4
-const PINE_CLUSTER_MIN_TREES: int = 3
-const PINE_CLUSTER_MAX_TREES: int = 7
+const PINE_CLUSTER_MIN_TREES: int = 1
+const PINE_CLUSTER_MAX_TREES: int = 9
 const PINE_SPACING_MIN: float = 100.0
 const PINE_SPACING_MAX: float = 150.0
-const PINE_CLUSTER_JITTER: float = 20.0
-const PINE_CLEARING_MIN: float = 260.0
-const PINE_CLEARING_MAX: float = 520.0
+const PINE_CLUSTER_JITTER: float = 30.0
+const PINE_CLEARING_MIN: float = 180.0
+const PINE_CLEARING_MAX: float = 600.0
 const SIDE_BUSHES_PER_SIDE: int = 9
 const UPPER_SIDE_BUSH_BASE_MIN: float = GROUND_Y - 40.0
 const UPPER_SIDE_BUSH_BASE_MAX: float = GROUND_Y -40.0
@@ -135,24 +135,28 @@ func _spawn_pine_layer(container: Node2D, layer_scale: float, tint: Color) -> vo
 	for texture in PINE_VARIANTS:
 		half_width = maxf(half_width, texture.get_size().x * layer_scale * 0.5)
 	var cluster_divisor: int = SPARSE_PINE_CLUSTER_DIVISOR if terrain_type == TerrainType.SPARSE_FOREST else 1
-	var cluster_index: int = 0
-	var cluster_offset: int = randi_range(0, cluster_divisor - 1)
 	var min_cursor: float = half_width + PINE_CLUSTER_JITTER
 	var max_cursor: float = WORLD_WIDTH - half_width - PINE_CLUSTER_JITTER
 	var cursor: float = randf_range(min_cursor, PINE_CLEARING_MAX + half_width)
+	var clusters: Array = []
 	while cursor < max_cursor:
-		var spawn_cluster: bool = (cluster_index + cluster_offset) % cluster_divisor == 0
+		var cluster: Array[float] = []
 		var tree_count: int = randi_range(PINE_CLUSTER_MIN_TREES, PINE_CLUSTER_MAX_TREES)
 		for i in range(tree_count):
 			if cursor > max_cursor:
 				break
-			var x_pos: float = cursor + randf_range(-PINE_CLUSTER_JITTER, PINE_CLUSTER_JITTER)
-			if spawn_cluster:
-				_spawn_pine(container, x_pos, layer_scale, tint)
+			cluster.append(cursor + randf_range(-PINE_CLUSTER_JITTER, PINE_CLUSTER_JITTER))
 			if i < tree_count - 1:
 				cursor += randf_range(PINE_SPACING_MIN, PINE_SPACING_MAX)
-		cluster_index += 1
+		clusters.append(cluster)
 		cursor += randf_range(PINE_CLEARING_MIN, PINE_CLEARING_MAX)
+	var cluster_target: int = maxi(1, roundi(float(clusters.size()) / float(cluster_divisor)))
+	if cluster_target < clusters.size():
+		clusters.shuffle()
+		clusters.resize(cluster_target)
+	for cluster in clusters:
+		for x_pos in cluster:
+			_spawn_pine(container, x_pos, layer_scale, tint)
 
 
 func _spawn_pine(container: Node2D, x_pos: float, layer_scale: float, tint: Color) -> void:
