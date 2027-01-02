@@ -34,7 +34,7 @@ const PINE_BACK_SCALE: float = SPRITE_SCALE * 0.9
 const PINE_BACK_TINT: Color = Color(0.8, 0.8, 0.8, 1.0)
 const PINE_BACK_PARALLAX: float = 0.94
 const PINE_Y_OFFSET: float = 10.0
-const SPARSE_PINE_DENSITY_DIVISOR: int = 4
+const SPARSE_PINE_CLUSTER_DIVISOR: int = 4
 const PINE_CLUSTER_MIN_TREES: int = 3
 const PINE_CLUSTER_MAX_TREES: int = 7
 const PINE_SPACING_MIN: float = 100.0
@@ -57,7 +57,7 @@ const BUILDING_Y: float = GROUND_Y + 20.0
 @export var terrain_type: TerrainType = TerrainType.PINE_FOREST
 
 var player_money: float = STARTING_MONEY
-var game_active: bool = false
+var game_active: bool = true
 var player_building: Node2D = null
 var enemy_building: Node2D = null
 var recruit_cooldown_timer: float = 0.0
@@ -76,54 +76,30 @@ var parallax_origin_x: float = 0.0
 @onready var message_label: Label = $UI/MessageLabel
 @onready var game_over_panel: Panel = $UI/GameOverPanel
 @onready var game_over_label: Label = $UI/GameOverPanel/GameOverLabel
-@onready var start_menu: Control = $UI/StartMenu
-@onready var start_game_button: Button = $UI/StartMenu/StartGameButton
-@onready var terrain_popup: Panel = $UI/StartMenu/TerrainPopup
-@onready var pine_forest_button: Button = $UI/StartMenu/TerrainPopup/PineForestButton
-@onready var sparse_forest_button: Button = $UI/StartMenu/TerrainPopup/SparseForestButton
 @onready var enemy_ai: Node = $EnemyAI
+
+
+func configure_terrain(value: StringName) -> void:
+	match value:
+		&"pine_forest":
+			terrain_type = TerrainType.PINE_FOREST
+		&"sparse_forest":
+			terrain_type = TerrainType.SPARSE_FOREST
 
 
 func _ready() -> void:
 	parallax_origin_x = camera_2d.position.x
-	enemy_ai.ai_active = false
-	camera_2d.set_process(false)
-	enemy_ai.setup(self)
-	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
-	recruit_button.pressed.connect(_on_recruit_pressed)
-	start_game_button.pressed.connect(_on_start_game_pressed)
-	pine_forest_button.pressed.connect(_on_terrain_selected.bind(TerrainType.PINE_FOREST))
-	sparse_forest_button.pressed.connect(_on_terrain_selected.bind(TerrainType.SPARSE_FOREST))
-	game_over_panel.visible = false
-	start_menu.visible = true
-	start_game_button.visible = true
-	terrain_popup.visible = false
-	recruit_cost_label.text = ": %d" % HALFLING_COST
-	_update_money_label()
-	message_label.text = "Recruit halfling militia to defend your longhouse!"
-
-
-func _on_start_game_pressed() -> void:
-	start_game_button.visible = false
-	terrain_popup.visible = true
-
-
-func _on_terrain_selected(selected_terrain: TerrainType) -> void:
-	terrain_type = selected_terrain
-	_start_game()
-
-
-func _start_game() -> void:
-	if game_active:
-		return
 	_spawn_pines()
 	_spawn_bushes()
 	_spawn_side_bushes()
 	_spawn_buildings()
-	start_menu.visible = false
-	camera_2d.set_process(true)
-	enemy_ai.ai_active = true
-	game_active = true
+	enemy_ai.setup(self)
+	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
+	recruit_button.pressed.connect(_on_recruit_pressed)
+	game_over_panel.visible = false
+	recruit_cost_label.text = ": %d" % HALFLING_COST
+	_update_money_label()
+	message_label.text = "Recruit halfling militia to defend your longhouse!"
 
 
 func _process(delta: float) -> void:
@@ -158,22 +134,24 @@ func _spawn_pine_layer(container: Node2D, layer_scale: float, tint: Color) -> vo
 	var half_width: float = 0.0
 	for texture in PINE_VARIANTS:
 		half_width = maxf(half_width, texture.get_size().x * layer_scale * 0.5)
-	var density_divisor: int = SPARSE_PINE_DENSITY_DIVISOR if terrain_type == TerrainType.SPARSE_FOREST else 1
-	var tree_index: int = 0
+	var cluster_divisor: int = SPARSE_PINE_CLUSTER_DIVISOR if terrain_type == TerrainType.SPARSE_FOREST else 1
+	var cluster_index: int = 0
+	var cluster_offset: int = randi_range(0, cluster_divisor - 1)
 	var min_cursor: float = half_width + PINE_CLUSTER_JITTER
 	var max_cursor: float = WORLD_WIDTH - half_width - PINE_CLUSTER_JITTER
 	var cursor: float = randf_range(min_cursor, PINE_CLEARING_MAX + half_width)
 	while cursor < max_cursor:
+		var spawn_cluster: bool = (cluster_index + cluster_offset) % cluster_divisor == 0
 		var tree_count: int = randi_range(PINE_CLUSTER_MIN_TREES, PINE_CLUSTER_MAX_TREES)
 		for i in range(tree_count):
 			if cursor > max_cursor:
 				break
 			var x_pos: float = cursor + randf_range(-PINE_CLUSTER_JITTER, PINE_CLUSTER_JITTER)
-			if tree_index % density_divisor == 0:
+			if spawn_cluster:
 				_spawn_pine(container, x_pos, layer_scale, tint)
-			tree_index += 1
 			if i < tree_count - 1:
 				cursor += randf_range(PINE_SPACING_MIN, PINE_SPACING_MAX)
+		cluster_index += 1
 		cursor += randf_range(PINE_CLEARING_MIN, PINE_CLEARING_MAX)
 
 
