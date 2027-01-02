@@ -15,6 +15,20 @@ A side-view lane battler built with **Godot 4** (GDScript). Recruit troops, marc
 - Money generates slowly over time (+5/sec)
 - Destroy the enemy camp before they destroy your longhouse!
 
+## Movement and Combat
+
+- Troops spawn behind their building and receive fixed lanes round-robin: `540`, `560`, `580`, and `600` on the Y axis.
+- They spread into their assigned lane after clearing the building. Unobstructed troops keep their lane.
+- A stationary ally blocking the path triggers a deterministic check of the adjacent lanes. If both are occupied, the troop waits in its current lane.
+- Fighters stay in position and can attack enemies in their own or an adjacent lane. Troops do not push through each other.
+- Stationary blocked troops explicitly wait and leave the walk animation immediately. Each troop receives a random initial walk phase and slight playback-speed variation; restarts preserve that phase instead of randomly snapping to a new frame.
+
+## Tests
+
+```bash
+godot --headless --path . --script res://tests/troop_movement_test.gd
+```
+
 ## Enemy AI
 
 The enemy AI:
