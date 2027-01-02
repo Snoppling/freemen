@@ -7,6 +7,11 @@ const BUSH_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/terrain/background_terrain/bush2.png"),
 	preload("res://assets/terrain/background_terrain/bush3.png"),
 ]
+const PINE_VARIANTS: Array[Texture2D] = [
+	preload("res://assets/terrain/background_terrain/pine1.png"),
+	preload("res://assets/terrain/background_terrain/pine2.png"),
+	preload("res://assets/terrain/background_terrain/pine3.png"),
+]
 const SIDE_BUSH_TEXTURE: Texture2D = preload("res://assets/terrain/ground_terrain/bush_ground1.png")
 
 const HALFLING_COST: int = 20
@@ -23,6 +28,16 @@ const PATH_Y_MIN: float = GROUND_Y - 40.0
 const PATH_Y_MAX: float = GROUND_Y + 40.0
 const BUSH_SPACING: float = 320.0
 const BUSH_Y: float = GROUND_LINE_Y
+const PINE_BACK_SCALE: float = SPRITE_SCALE * 0.9
+const PINE_BACK_TINT: Color = Color(0.8, 0.8, 0.8, 1.0)
+const PINE_BACK_PARALLAX: float = 0.94
+const PINE_CLUSTER_MIN_TREES: int = 3
+const PINE_CLUSTER_MAX_TREES: int = 7
+const PINE_SPACING_MIN: float = 100.0
+const PINE_SPACING_MAX: float = 150.0
+const PINE_CLUSTER_JITTER: float = 20.0
+const PINE_CLEARING_MIN: float = 260.0
+const PINE_CLEARING_MAX: float = 520.0
 const SIDE_BUSHES_PER_SIDE: int = 9
 const UPPER_SIDE_BUSH_BASE_MIN: float = GROUND_Y - 40.0
 const UPPER_SIDE_BUSH_BASE_MAX: float = GROUND_Y -40.0
@@ -40,10 +55,14 @@ var game_active: bool = true
 var player_building: Node2D = null
 var enemy_building: Node2D = null
 var recruit_cooldown_timer: float = 0.0
+var parallax_origin_x: float = 0.0
 
+@onready var pine_back_container: Node2D = $PineBackContainer
+@onready var pine_front_container: Node2D = $PineFrontContainer
 @onready var bush_container: Node2D = $BushContainer
 @onready var side_bush_container: Node2D = $SideBushContainer
 @onready var troop_container: Node2D = $TroopContainer
+@onready var camera_2d: Camera2D = $Camera2D
 @onready var money_label: Label = $UI/MoneyLabel
 @onready var recruit_button: TextureButton = $UI/RecruitButton
 @onready var recruit_cooldown_overlay: ColorRect = $UI/RecruitButton/CooldownOverlay
@@ -55,6 +74,8 @@ var recruit_cooldown_timer: float = 0.0
 
 
 func _ready() -> void:
+	parallax_origin_x = camera_2d.position.x
+	_spawn_pines()
 	_spawn_bushes()
 	_spawn_side_bushes()
 	_spawn_buildings()
@@ -68,6 +89,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_pine_parallax()
 	if not game_active:
 		return
 	player_money += PLAYER_INCOME * delta
@@ -83,6 +105,50 @@ func _update_cooldown_overlay() -> void:
 	var cooldown_progress: float = 1.0 - recruit_cooldown_timer / RECRUIT_COOLDOWN
 	recruit_cooldown_overlay.visible = recruit_cooldown_timer > 0.0
 	recruit_cooldown_overlay.offset_top = recruit_button.size.y * cooldown_progress
+
+
+func _update_pine_parallax() -> void:
+	pine_back_container.position.x = (camera_2d.position.x - parallax_origin_x) * (1.0 - PINE_BACK_PARALLAX)
+
+
+func _spawn_pines() -> void:
+	_spawn_pine_layer(pine_back_container, PINE_BACK_SCALE, PINE_BACK_TINT)
+	_spawn_pine_layer(pine_front_container, SPRITE_SCALE, Color.WHITE)
+
+
+func _spawn_pine_layer(container: Node2D, layer_scale: float, tint: Color) -> void:
+	var half_width: float = 0.0
+	for texture in PINE_VARIANTS:
+		half_width = maxf(half_width, texture.get_size().x * layer_scale * 0.5)
+	var min_cursor: float = half_width + PINE_CLUSTER_JITTER
+	var max_cursor: float = WORLD_WIDTH - half_width - PINE_CLUSTER_JITTER
+	var cursor: float = randf_range(min_cursor, PINE_CLEARING_MAX + half_width)
+	while cursor < max_cursor:
+		var tree_count: int = randi_range(PINE_CLUSTER_MIN_TREES, PINE_CLUSTER_MAX_TREES)
+		for i in range(tree_count):
+			if cursor > max_cursor:
+				break
+			var x_pos: float = cursor + randf_range(-PINE_CLUSTER_JITTER, PINE_CLUSTER_JITTER)
+			_spawn_pine(container, x_pos, layer_scale, tint)
+			if i < tree_count - 1:
+				cursor += randf_range(PINE_SPACING_MIN, PINE_SPACING_MAX)
+		cursor += randf_range(PINE_CLEARING_MIN, PINE_CLEARING_MAX)
+
+
+func _spawn_pine(container: Node2D, x_pos: float, layer_scale: float, tint: Color) -> void:
+	var texture: Texture2D = PINE_VARIANTS[randi() % PINE_VARIANTS.size()]
+	var texture_size: Vector2 = texture.get_size()
+	var half_size: Vector2 = texture_size * layer_scale * 0.5
+	var pine := Sprite2D.new()
+	pine.texture = texture
+	pine.scale = Vector2(layer_scale, layer_scale)
+	pine.modulate = tint
+	pine.flip_h = randf() < 0.5
+	pine.position = Vector2(
+		clampf(x_pos, half_size.x, WORLD_WIDTH - half_size.x),
+		BUSH_Y - half_size.y
+	)
+	container.add_child(pine)
 
 
 func _spawn_bushes() -> void:
