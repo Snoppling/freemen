@@ -1,7 +1,31 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/menu.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/HUD/icons/gem_icon.png" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_save_panel"]
+bg_color = Color(0.12, 0.16, 0.14, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.45, 0.55, 0.48, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm_panel"]
+bg_color = Color(0.2, 0.22, 0.24, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.7, 0.7, 0.75, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -71,7 +95,7 @@ text = "Medieval Lane Battler"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PlayButton" type="Button" parent="."]
+[node name="NewGameButton" type="Button" parent="."]
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -82,9 +106,9 @@ offset_top = -20.0
 offset_right = 110.0
 offset_bottom = 30.0
 theme_override_font_sizes/font_size = 22
-text = "Play"
+text = "New Game"
 
-[node name="QuitButton" type="Button" parent="."]
+[node name="ContinueButton" type="Button" parent="."]
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -95,4 +119,209 @@ offset_top = 50.0
 offset_right = 110.0
 offset_bottom = 100.0
 theme_override_font_sizes/font_size = 22
+text = "Continue"
+
+[node name="QuitButton" type="Button" parent="."]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -110.0
+offset_top = 120.0
+offset_right = 110.0
+offset_bottom = 170.0
+theme_override_font_sizes/font_size = 22
 text = "Quit"
+
+[node name="SlotPanelShade" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="SaveSlotPanel" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -430.0
+offset_top = -260.0
+offset_right = 430.0
+offset_bottom = 260.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_save_panel")
+
+[node name="Title" type="Label" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 20.0
+offset_right = 830.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 28
+text = "New Game - Choose a Save Slot"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot1Label" type="Label" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 85.0
+offset_right = 450.0
+offset_bottom = 165.0
+theme_override_font_sizes/font_size = 18
+text = "Slot 1\nEmpty"
+vertical_alignment = 1
+
+[node name="Slot1SelectButton" type="Button" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 105.0
+offset_right = 650.0
+offset_bottom = 155.0
+theme_override_font_sizes/font_size = 18
+text = "New Game"
+
+[node name="Slot1DeleteButton" type="Button" parent="SaveSlotPanel"]
+visible = false
+layout_mode = 0
+offset_left = 670.0
+offset_top = 105.0
+offset_right = 800.0
+offset_bottom = 155.0
+theme_override_font_sizes/font_size = 18
+text = "Delete"
+
+[node name="Slot2Label" type="Label" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 175.0
+offset_right = 450.0
+offset_bottom = 255.0
+theme_override_font_sizes/font_size = 18
+text = "Slot 2\nEmpty"
+vertical_alignment = 1
+
+[node name="Slot2SelectButton" type="Button" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 195.0
+offset_right = 650.0
+offset_bottom = 245.0
+theme_override_font_sizes/font_size = 18
+text = "New Game"
+
+[node name="Slot2DeleteButton" type="Button" parent="SaveSlotPanel"]
+visible = false
+layout_mode = 0
+offset_left = 670.0
+offset_top = 195.0
+offset_right = 800.0
+offset_bottom = 245.0
+theme_override_font_sizes/font_size = 18
+text = "Delete"
+
+[node name="Slot3Label" type="Label" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 265.0
+offset_right = 450.0
+offset_bottom = 345.0
+theme_override_font_sizes/font_size = 18
+text = "Slot 3\nEmpty"
+vertical_alignment = 1
+
+[node name="Slot3SelectButton" type="Button" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 285.0
+offset_right = 650.0
+offset_bottom = 335.0
+theme_override_font_sizes/font_size = 18
+text = "New Game"
+
+[node name="Slot3DeleteButton" type="Button" parent="SaveSlotPanel"]
+visible = false
+layout_mode = 0
+offset_left = 670.0
+offset_top = 285.0
+offset_right = 800.0
+offset_bottom = 335.0
+theme_override_font_sizes/font_size = 18
+text = "Delete"
+
+[node name="SlotMessageLabel" type="Label" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 360.0
+offset_right = 830.0
+offset_bottom = 400.0
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="SaveSlotPanel"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 430.0
+offset_right = 530.0
+offset_bottom = 480.0
+theme_override_font_sizes/font_size = 18
+text = "Close"
+
+[node name="ConfirmPanelShade" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.75)
+
+[node name="ConfirmPanel" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -130.0
+offset_right = 300.0
+offset_bottom = 130.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_confirm_panel")
+
+[node name="ConfirmMessageLabel" type="Label" parent="ConfirmPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 25.0
+offset_right = 570.0
+offset_bottom = 125.0
+theme_override_font_sizes/font_size = 20
+text = "Delete Slot 1?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ConfirmButton" type="Button" parent="ConfirmPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 160.0
+offset_right = 270.0
+offset_bottom = 210.0
+theme_override_font_sizes/font_size = 18
+text = "Delete"
+
+[node name="CancelButton" type="Button" parent="ConfirmPanel"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 160.0
+offset_right = 570.0
+offset_bottom = 210.0
+theme_override_font_sizes/font_size = 18
+text = "Cancel"

@@ -15,3 +15,4 @@ const TROOP_SIZE_MAX_LEVEL: int = 3
 const LEVEL_NAMES: Array = ["Pine Forest", "Sparse Forest", "Pine Forest"]
 const LEVEL_TERRAINS: Array = [&"pine_forest", &"sparse_forest", &"pine_forest"]
 const LEVEL_COUNT: int = 3
+const SAVE_SLOT_COUNT: int = 3
