@@ -2,6 +2,7 @@ extends Node2D
 
 enum TerrainType { PINE_FOREST, SPARSE_FOREST }
 
+const GAME_STATS = preload("res://scripts/game_stats.gd")
 const TROOP_SCENE: PackedScene = preload("res://scenes/troop.tscn")
 const BUILDING_SCENE: PackedScene = preload("res://scenes/building.tscn")
 const BUSH_VARIANTS: Array[Texture2D] = [
@@ -16,11 +17,7 @@ const PINE_VARIANTS: Array[Texture2D] = [
 ]
 const SIDE_BUSH_TEXTURE: Texture2D = preload("res://assets/terrain/ground_terrain/bush_ground1.png")
 
-const HALFLING_COST: int = 20
-const HALFLINGS_PER_RECRUIT: int = 3
 const STARTING_MONEY: int = 0
-const PLAYER_INCOME: float = 2.5
-const RECRUIT_COOLDOWN: float = 3.0
 
 const SPRITE_SCALE: float = 0.32
 const WORLD_WIDTH: float = 3840.0
@@ -57,6 +54,7 @@ const BUILDING_Y: float = GROUND_Y + 20.0
 @export var terrain_type: TerrainType = TerrainType.PINE_FOREST
 
 var player_money: float = STARTING_MONEY
+var player_income: float = GAME_STATS.PLAYER_INCOME
 var game_active: bool = true
 var player_building: Node2D = null
 var enemy_building: Node2D = null
@@ -73,6 +71,9 @@ var parallax_origin_x: float = 0.0
 @onready var recruit_button: TextureButton = $UI/RecruitButton
 @onready var recruit_cooldown_overlay: ColorRect = $UI/RecruitButton/CooldownOverlay
 @onready var recruit_cost_label: Label = $UI/RecruitCostLabel
+@onready var income_upgrade_button: TextureButton = $UI/IncomeUpgradeButton
+@onready var income_upgrade_cost_label: Label = $UI/IncomeUpgradeCostLabel
+@onready var income_label: Label = $UI/IncomeLabel
 @onready var message_label: Label = $UI/MessageLabel
 @onready var game_over_panel: Panel = $UI/GameOverPanel
 @onready var game_over_label: Label = $UI/GameOverPanel/GameOverLabel
@@ -96,8 +97,11 @@ func _ready() -> void:
 	enemy_ai.setup(self)
 	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
 	recruit_button.pressed.connect(_on_recruit_pressed)
+	income_upgrade_button.pressed.connect(_on_income_upgrade_pressed)
 	game_over_panel.visible = false
-	recruit_cost_label.text = ": %d" % HALFLING_COST
+	recruit_cost_label.text = ": %d" % GAME_STATS.HALFLING_COST
+	income_upgrade_cost_label.text = ": %d" % GAME_STATS.INCOME_UPGRADE_COST
+	income_label.text = "Income: %.1f/s" % player_income
 	_update_money_label()
 	message_label.text = "Recruit halfling militia to defend your longhouse!"
 
@@ -106,7 +110,7 @@ func _process(delta: float) -> void:
 	_update_pine_parallax()
 	if not game_active:
 		return
-	player_money += PLAYER_INCOME * delta
+	player_money += player_income * delta
 	_update_money_label()
 
 	if recruit_cooldown_timer > 0.0:
@@ -116,7 +120,7 @@ func _process(delta: float) -> void:
 
 
 func _update_cooldown_overlay() -> void:
-	var cooldown_progress: float = 1.0 - recruit_cooldown_timer / RECRUIT_COOLDOWN
+	var cooldown_progress: float = 1.0 - recruit_cooldown_timer / GAME_STATS.RECRUIT_COOLDOWN
 	recruit_cooldown_overlay.visible = recruit_cooldown_timer > 0.0
 	recruit_cooldown_overlay.offset_top = recruit_button.size.y * cooldown_progress
 
@@ -229,23 +233,37 @@ func _spawn_buildings() -> void:
 	enemy_building.destroyed.connect(_on_building_destroyed)
 
 
+func _on_income_upgrade_pressed() -> void:
+	if not game_active:
+		return
+	if player_money < GAME_STATS.INCOME_UPGRADE_COST:
+		message_label.text = "Not enough money! Need %dg" % GAME_STATS.INCOME_UPGRADE_COST
+		return
+
+	player_money -= GAME_STATS.INCOME_UPGRADE_COST
+	player_income += GAME_STATS.INCOME_UPGRADE_AMOUNT
+	income_label.text = "Income: %.1f/s" % player_income
+	message_label.text = "Income increased to %.1f gold/sec!" % player_income
+	_update_money_label()
+
+
 func _on_recruit_pressed() -> void:
 	if not game_active:
 		return
 	if recruit_cooldown_timer > 0.0:
 		return
-	if player_money < HALFLING_COST:
-		message_label.text = "Not enough money! Need %dg" % HALFLING_COST
+	if player_money < GAME_STATS.HALFLING_COST:
+		message_label.text = "Not enough money! Need %dg" % GAME_STATS.HALFLING_COST
 		return
 
-	player_money -= HALFLING_COST
-	recruit_cooldown_timer = RECRUIT_COOLDOWN
+	player_money -= GAME_STATS.HALFLING_COST
+	recruit_cooldown_timer = GAME_STATS.RECRUIT_COOLDOWN
 	recruit_button.disabled = true
 	_update_cooldown_overlay()
 	_update_money_label()
 	message_label.text = "Halfling militia recruited!"
 
-	for i in range(HALFLINGS_PER_RECRUIT):
+	for i in range(GAME_STATS.HALFLINGS_PER_RECRUIT):
 		var offset: float = (i - 1) * 25.0
 		var lane_y: float = randf_range(LANE_Y_MIN, LANE_Y_MAX)
 		_spawn_troop(0, PLAYER_BUILDING_X + 60 + offset, lane_y)

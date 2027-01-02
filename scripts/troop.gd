@@ -4,6 +4,7 @@ signal died(troop: Node2D)
 
 enum State { WALKING, FIGHTING, ATTACKING_BUILDING }
 
+const GAME_STATS = preload("res://scripts/game_stats.gd")
 const HALFLING_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v1_1.png"),
 	preload("res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v2_1.png"),
@@ -24,9 +25,9 @@ const UNIT_SPRITE_SCALE: float = 0.32
 const HALFLING_WALK_FRAME_COUNT: int = 6
 const HALFLING_WALK_FPS: float = 12.0
 
-var max_hp: int = 30
-var hp: int = 30
-var damage: int = 5
+var max_hp: int = GAME_STATS.HALFLING_HP
+var hp: int = GAME_STATS.HALFLING_HP
+var damage: int = GAME_STATS.HALFLING_ATTACK
 var attack_interval: float = 1.0
 var attack_timer: float = 0.0
 var move_speed: float = 60.0

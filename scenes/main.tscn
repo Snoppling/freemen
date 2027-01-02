@@ -4,8 +4,9 @@
 [ext_resource type="Script" uid="uid://cmw4kbwqy3mt3" path="res://scripts/enemy_ai.gd" id="2"]
 [ext_resource type="Texture2D" uid="uid://rgetq6528aco" path="res://assets/backgrounds/tileable_ground/grasslands_1.png" id="3"]
 [ext_resource type="Script" uid="uid://c7xl8tgciqi6r" path="res://scripts/camera.gd" id="4"]
-[ext_resource type="Texture2D" uid="uid://ljqb51g6sfju" path="res://assets/HUD/gold_icon.png" id="5"]
+[ext_resource type="Texture2D" uid="uid://ljqb51g6sfju" path="res://assets/HUD/icons/gold_icon.png" id="5"]
 [ext_resource type="Texture2D" uid="uid://c68yg1urj67sy" path="res://assets/HUD/unit_buttons/halfling_militia_button.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/HUD/in_game_upgrade_buttons/income_upgrade.png" id="7"]
 
 [node name="Main" type="Node2D" unique_id=810597652]
 script = ExtResource("1")
@@ -107,6 +108,44 @@ offset_right = 960.0
 offset_bottom = 680.0
 text = "Recruit halfling militia to defend your longhouse!"
 horizontal_alignment = 1
+
+[node name="IncomeLabel" type="Label" parent="UI"]
+offset_left = 1000.0
+offset_top = 545.0
+offset_right = 1260.0
+offset_bottom = 575.0
+theme_override_font_sizes/font_size = 18
+text = "Income: 2.5/s"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="IncomeUpgradeButton" type="TextureButton" parent="UI"]
+offset_left = 1175.0
+offset_top = 580.0
+offset_right = 1260.0
+offset_bottom = 665.0
+tooltip_text = "Upgrade income: 50g for +1/s"
+texture_normal = ExtResource("7")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="IncomeUpgradeCostIcon" type="TextureRect" parent="UI"]
+offset_left = 1160.0
+offset_top = 678.0
+offset_right = 1184.0
+offset_bottom = 702.0
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="IncomeUpgradeCostLabel" type="Label" parent="UI"]
+offset_left = 1190.0
+offset_top = 670.0
+offset_right = 1260.0
+offset_bottom = 710.0
+theme_override_font_sizes/font_size = 20
+text = ": 50"
+vertical_alignment = 1
 
 [node name="GameOverPanel" type="Panel" parent="UI" unique_id=2089129632]
 visible = false
