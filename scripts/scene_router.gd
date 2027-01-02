@@ -1,6 +1,7 @@
 extends Node
 
-const MENU_SCENE_PATH: String = "res://scenes/menu.tscn"
+const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu.tscn"
+const LEVEL_MAP_SCENE_PATH: String = "res://scenes/level_map.tscn"
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
 
 
@@ -8,16 +9,21 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func start_level(terrain: StringName) -> void:
+func show_main_menu() -> void:
+	var packed_scene: PackedScene = load(MAIN_MENU_SCENE_PATH) as PackedScene
+	_replace_current_scene(packed_scene.instantiate())
+
+
+func show_level_map() -> void:
+	var packed_scene: PackedScene = load(LEVEL_MAP_SCENE_PATH) as PackedScene
+	_replace_current_scene(packed_scene.instantiate())
+
+
+func start_level(level_index: int) -> void:
 	var packed_scene: PackedScene = load(MAIN_SCENE_PATH) as PackedScene
 	var game: Node = packed_scene.instantiate()
-	game.call("configure_terrain", terrain)
+	game.call("configure_level", level_index)
 	_replace_current_scene(game)
-
-
-func show_menu() -> void:
-	var packed_scene: PackedScene = load(MENU_SCENE_PATH) as PackedScene
-	_replace_current_scene(packed_scene.instantiate())
 
 
 func _replace_current_scene(next_scene: Node) -> void:

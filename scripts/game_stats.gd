@@ -12,3 +12,6 @@ const INCOME_UPGRADE_AMOUNT: float = 1.0
 const WIN_GEM_REWARD: int = 10
 const TROOP_SIZE_UPGRADE_COST: int = 5
 const TROOP_SIZE_MAX_LEVEL: int = 3
+const LEVEL_NAMES: Array = ["Pine Forest", "Sparse Forest", "Pine Forest"]
+const LEVEL_TERRAINS: Array = [&"pine_forest", &"sparse_forest", &"pine_forest"]
+const LEVEL_COUNT: int = 3

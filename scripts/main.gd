@@ -53,6 +53,7 @@ const BUILDING_Y: float = GROUND_Y + 20.0
 
 @export var terrain_type: TerrainType = TerrainType.PINE_FOREST
 
+var current_level_index: int = 0
 var player_money: float = STARTING_MONEY
 var player_income: float = GAME_STATS.PLAYER_INCOME
 var game_active: bool = true
@@ -76,6 +77,7 @@ var parallax_origin_x: float = 0.0
 @onready var settings_panel: Panel = $UI/SettingsPanel
 @onready var resume_button: Button = $UI/SettingsPanel/ResumeButton
 @onready var surrender_button: Button = $UI/SettingsPanel/SurrenderButton
+@onready var settings_main_menu_button: Button = $UI/SettingsPanel/MainMenuButton
 @onready var quit_game_button: Button = $UI/SettingsPanel/QuitGameButton
 @onready var recruit_button: TextureButton = $UI/RecruitButton
 @onready var recruit_cooldown_overlay: ColorRect = $UI/RecruitButton/CooldownOverlay
@@ -86,8 +88,8 @@ var parallax_origin_x: float = 0.0
 @onready var message_label: Label = $UI/MessageLabel
 @onready var game_over_panel: Panel = $UI/GameOverPanel
 @onready var game_over_label: Label = $UI/GameOverPanel/GameOverLabel
-@onready var play_again_button: Button = $UI/GameOverPanel/PlayAgainButton
-@onready var game_over_menu_button: Button = $UI/GameOverPanel/MenuButton
+@onready var level_map_button: Button = $UI/GameOverPanel/LevelMapButton
+@onready var main_menu_button: Button = $UI/GameOverPanel/MainMenuButton
 @onready var enemy_ai: Node = $EnemyAI
 
 
@@ -97,6 +99,11 @@ func configure_terrain(value: StringName) -> void:
 			terrain_type = TerrainType.PINE_FOREST
 		&"sparse_forest":
 			terrain_type = TerrainType.SPARSE_FOREST
+
+
+func configure_level(level_index: int) -> void:
+	current_level_index = clampi(level_index, 0, GAME_STATS.LEVEL_COUNT - 1)
+	configure_terrain(GAME_STATS.LEVEL_TERRAINS[current_level_index])
 
 
 func _ready() -> void:
@@ -113,12 +120,12 @@ func _ready() -> void:
 	settings_button.pressed.connect(_on_settings_pressed)
 	resume_button.pressed.connect(_on_resume_pressed)
 	surrender_button.pressed.connect(_on_surrender_pressed)
+	settings_main_menu_button.pressed.connect(_on_main_menu_pressed)
 	quit_game_button.pressed.connect(_on_quit_game_pressed)
-	play_again_button.pressed.connect(_on_play_again_pressed)
-	game_over_menu_button.pressed.connect(_on_game_over_menu_pressed)
+	level_map_button.pressed.connect(_on_level_map_pressed)
+	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	game_over_panel.visible = false
 	settings_panel.visible = false
-	play_again_button.visible = false
 	gem_label.text = ": %d" % meta_progression.gems
 	recruit_cost_label.text = ": %d" % GAME_STATS.HALFLING_COST
 	income_upgrade_cost_label.text = ": %d" % GAME_STATS.INCOME_UPGRADE_COST
@@ -273,23 +280,19 @@ func _on_resume_pressed() -> void:
 
 
 func _on_surrender_pressed() -> void:
-	scene_router.call("show_menu")
+	scene_router.call("show_level_map")
 
 
 func _on_quit_game_pressed() -> void:
 	get_tree().quit()
 
 
-func _on_play_again_pressed() -> void:
-	scene_router.call("start_level", _terrain_name())
+func _on_level_map_pressed() -> void:
+	scene_router.call("show_level_map")
 
 
-func _on_game_over_menu_pressed() -> void:
-	scene_router.call("show_menu")
-
-
-func _terrain_name() -> StringName:
-	return &"sparse_forest" if terrain_type == TerrainType.SPARSE_FOREST else &"pine_forest"
+func _on_main_menu_pressed() -> void:
+	scene_router.call("show_main_menu")
 
 
 func _on_income_upgrade_pressed() -> void:
@@ -355,10 +358,9 @@ func _on_building_destroyed(building: Node2D) -> void:
 	game_active = false
 	enemy_ai.ai_active = false
 	var victory: bool = building == enemy_building
-	play_again_button.visible = victory
 
 	if victory:
-		meta_progression.add_gems(GAME_STATS.WIN_GEM_REWARD)
+		meta_progression.reward_win(current_level_index)
 		gem_label.text = ": %d" % meta_progression.gems
 		game_over_label.text = "VICTORY!\n+%d gems" % GAME_STATS.WIN_GEM_REWARD
 		game_over_label.add_theme_color_override("font_color", Color.GREEN)

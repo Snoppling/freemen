@@ -200,24 +200,23 @@ text = "GAME OVER"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PlayAgainButton" type="Button" parent="UI/GameOverPanel"]
-visible = false
+[node name="LevelMapButton" type="Button" parent="UI/GameOverPanel"]
 layout_mode = 0
 offset_left = 30.0
 offset_top = 160.0
 offset_right = 260.0
 offset_bottom = 205.0
 theme_override_font_sizes/font_size = 16
-text = "Play Another Level"
+text = "Level Map"
 
-[node name="MenuButton" type="Button" parent="UI/GameOverPanel"]
+[node name="MainMenuButton" type="Button" parent="UI/GameOverPanel"]
 layout_mode = 0
 offset_left = 270.0
 offset_top = 160.0
 offset_right = 470.0
 offset_bottom = 205.0
 theme_override_font_sizes/font_size = 16
-text = "Menu"
+text = "Main Menu"
 
 [node name="SettingsPanel" type="Panel" parent="UI"]
 visible = false
@@ -227,9 +226,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -180.0
-offset_top = -170.0
+offset_top = -200.0
 offset_right = 180.0
-offset_bottom = 170.0
+offset_bottom = 200.0
 
 [node name="SettingsTitle" type="Label" parent="UI/SettingsPanel"]
 layout_mode = 0
@@ -258,24 +257,33 @@ offset_top = 130.0
 offset_right = 320.0
 offset_bottom = 170.0
 theme_override_font_sizes/font_size = 18
-text = "Surrender to Menu"
+text = "Surrender to Level Map"
 
-[node name="QuitGameButton" type="Button" parent="UI/SettingsPanel"]
+[node name="MainMenuButton" type="Button" parent="UI/SettingsPanel"]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 185.0
 offset_right = 320.0
 offset_bottom = 225.0
 theme_override_font_sizes/font_size = 18
+text = "Main Menu"
+
+[node name="QuitGameButton" type="Button" parent="UI/SettingsPanel"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 240.0
+offset_right = 320.0
+offset_bottom = 280.0
+theme_override_font_sizes/font_size = 18
 text = "Quit Game"
 
 [node name="SurrenderLabel" type="Label" parent="UI/SettingsPanel"]
 layout_mode = 0
 offset_left = 30.0
-offset_top = 240.0
+offset_top = 295.0
 offset_right = 330.0
-offset_bottom = 270.0
+offset_bottom = 325.0
 theme_override_font_sizes/font_size = 14
-text = "Surrendering returns to the menu"
+text = "Surrendering returns to the level map"
 horizontal_alignment = 1
 vertical_alignment = 1
