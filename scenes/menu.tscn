@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/menu.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/HUD/icons/gold_icon.png" id="2"]
@@ -7,14 +7,10 @@
 [ext_resource type="Texture2D" path="res://assets/HUD/icons/unit_hp_icon.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/HUD/icons/unit_defence_icon.png" id="6"]
 [ext_resource type="Texture2D" path="res://assets/HUD/icons/unit_attack_icon.png" id="7"]
-[ext_resource type="Texture2D" path="res://assets/units/player_units/halflings/halfling_militia/halfling_militia_bare_v1_1.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/HUD/unit_buttons/halfling_militia_button.png" id="8"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stats"]
 bg_color = Color(0.33, 0.33, 0.39, 1)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_portrait"]
-atlas = ExtResource("8")
-region = Rect2(144, 144, 189, 189)
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -120,7 +116,7 @@ offset_left = 45.0
 offset_top = 35.0
 offset_right = 145.0
 offset_bottom = 135.0
-texture = SubResource("AtlasTexture_portrait")
+texture = ExtResource("8")
 expand_mode = 1
 stretch_mode = 5
 
