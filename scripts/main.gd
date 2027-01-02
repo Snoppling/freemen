@@ -22,10 +22,11 @@ const PATH_Y_MAX: float = GROUND_Y + 116.0
 const BUSH_SPACING: float = 320.0
 const BUSH_BURIED_FRACTION: float = 0.5
 const SIDE_BUSHES_PER_SIDE: int = 9
-const UPPER_SIDE_BUSH_BASE_MIN: float = GROUND_Y + 16.0
-const UPPER_SIDE_BUSH_BASE_MAX: float = GROUND_Y + 24.0
-const LOWER_SIDE_BUSH_BASE_MIN: float = PATH_Y_MAX + 64.0
-const LOWER_SIDE_BUSH_BASE_MAX: float = PATH_Y_MAX + 72.0
+const UPPER_SIDE_BUSH_BASE_MIN: float = GROUND_Y + 22.0
+const UPPER_SIDE_BUSH_BASE_MAX: float = GROUND_Y + 30.0
+const LOWER_SIDE_BUSH_BASE_MIN: float = PATH_Y_MAX + 104.0
+const LOWER_SIDE_BUSH_BASE_MAX: float = PATH_Y_MAX + 112.0
+const LOWER_SIDE_BUSH_Z_INDEX: int = 100
 const LANE_Y_MIN: float = PATH_Y_MIN + 45.0
 const LANE_Y_MAX: float = PATH_Y_MAX - 10.0
 const PLAYER_BUILDING_X: float = 200.0
@@ -112,6 +113,8 @@ func _spawn_side_bushes() -> void:
 				base_y = randf_range(LOWER_SIDE_BUSH_BASE_MIN, LOWER_SIDE_BUSH_BASE_MAX)
 			var bush := Sprite2D.new()
 			bush.texture = SIDE_BUSH_TEXTURE
+			if side == 1:
+				bush.z_index = LOWER_SIDE_BUSH_Z_INDEX
 			bush.position = Vector2(x_pos, base_y - half_height)
 			side_bush_container.add_child(bush)
 
