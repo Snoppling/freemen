@@ -18,12 +18,14 @@ color = Color(0.6, 0.85, 0.9, 1)
 
 [node name="BushContainer" type="Node2D" parent="." unique_id=1885822047]
 
-[node name="Ground" type="TextureRect" parent="." unique_id=682867208]
-offset_top = 500.0
-offset_right = 3840.0
-offset_bottom = 1060.0
+[node name="Ground" type="Sprite2D" parent="." unique_id=682867208]
+position = Vector2(0, 500)
+scale = Vector2(0.32, 0.32)
 texture = ExtResource("3")
-stretch_mode = 1
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 12000, 1752)
+texture_repeat = 2
 
 [node name="SideBushContainer" type="Node2D" parent="." unique_id=991696818]
 

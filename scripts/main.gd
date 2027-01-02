@@ -15,12 +15,14 @@ const STARTING_MONEY: int = 0
 const PLAYER_INCOME: float = 2.5
 const RECRUIT_COOLDOWN: float = 3.0
 
+const SPRITE_SCALE: float = 0.32
 const WORLD_WIDTH: float = 3840.0
 const GROUND_Y: float = 570.0
+const GROUND_LINE_Y: float = 500.0
 const PATH_Y_MIN: float = GROUND_Y - 40.0
 const PATH_Y_MAX: float = GROUND_Y + 40.0
 const BUSH_SPACING: float = 320.0
-const BUSH_BURIED_FRACTION: float = 0.5
+const BUSH_Y: float = GROUND_LINE_Y
 const SIDE_BUSHES_PER_SIDE: int = 9
 const UPPER_SIDE_BUSH_BASE_MIN: float = GROUND_Y - 40.0
 const UPPER_SIDE_BUSH_BASE_MAX: float = GROUND_Y -40.0
@@ -88,19 +90,20 @@ func _spawn_bushes() -> void:
 	for i in range(bush_count):
 		var texture: Texture2D = BUSH_VARIANTS[randi() % BUSH_VARIANTS.size()]
 		var texture_size: Vector2 = texture.get_size()
-		var half_width: float = texture_size.x * 0.5
+		var half_width: float = texture_size.x * SPRITE_SCALE * 0.5
 		var slot_start: float = float(i) * BUSH_SPACING
 		var x_pos: float = randf_range(slot_start + half_width, slot_start + BUSH_SPACING - half_width)
 		var bush := Sprite2D.new()
 		bush.texture = texture
-		bush.position = Vector2(x_pos, GROUND_Y - texture_size.y * (0.5 - BUSH_BURIED_FRACTION))
+		bush.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
+		bush.position = Vector2(x_pos, BUSH_Y)
 		bush_container.add_child(bush)
 
 
 func _spawn_side_bushes() -> void:
 	var texture_size: Vector2 = SIDE_BUSH_TEXTURE.get_size()
-	var half_width: float = texture_size.x * 0.5
-	var half_height: float = texture_size.y * 0.5
+	var half_width: float = texture_size.x * SPRITE_SCALE * 0.5
+	var half_height: float = texture_size.y * SPRITE_SCALE * 0.5
 	var slot_width: float = WORLD_WIDTH / float(SIDE_BUSHES_PER_SIDE)
 	for side in range(2):
 		for i in range(SIDE_BUSHES_PER_SIDE):
@@ -113,6 +116,7 @@ func _spawn_side_bushes() -> void:
 				base_y = randf_range(LOWER_SIDE_BUSH_BASE_MIN, LOWER_SIDE_BUSH_BASE_MAX)
 			var bush := Sprite2D.new()
 			bush.texture = SIDE_BUSH_TEXTURE
+			bush.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 			if side == 1:
 				bush.z_index = LOWER_SIDE_BUSH_Z_INDEX
 			bush.position = Vector2(x_pos, base_y - half_height)

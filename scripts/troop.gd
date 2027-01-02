@@ -20,7 +20,7 @@ const HALFLING_WALK_VARIANTS: Array[Texture2D] = [
 
 const GOBLIN_TEXTURE: Texture2D = preload("res://assets/units/enemy_units/goblins/goblin_scavenger/goblin_scavenger_v1_1.png")
 
-const UNIT_SPRITE_SCALE: float = 1.0
+const UNIT_SPRITE_SCALE: float = 0.32
 const HALFLING_WALK_FRAME_COUNT: int = 6
 const HALFLING_WALK_FPS: float = 12.0
 
