@@ -24,6 +24,7 @@ const GOBLIN_TEXTURE: Texture2D = preload("res://assets/units/enemy_units/goblin
 const UNIT_SPRITE_SCALE: float = 0.32
 const HALFLING_WALK_FRAME_COUNT: int = 6
 const HALFLING_WALK_FPS: float = 12.0
+const WALK_SPEED_VARIATION: float = 0.1
 const SPAWN_CLEAR_OFFSET: float = 120.0
 const SPAWN_Y_OFFSET: float = -35.0
 const WALK_ANIMATION_HOLD: float = 0.12
@@ -76,6 +77,7 @@ var target_lane_y: float = 0.0
 var walk_hold_timer: float = 0.0
 var walk_frame: int = 0
 var walk_frame_progress: float = 0.0
+var walk_animation_speed: float = HALFLING_WALK_FPS
 var bob_timer: float = 0.0
 var bob_phase: float = 0.0
 var bob_amplitude: float = 1.5
@@ -108,6 +110,7 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D, p_spawn_build
 	bob_timer = randf() * TAU
 	walk_frame = randi() % HALFLING_WALK_FRAME_COUNT
 	walk_frame_progress = randf()
+	walk_animation_speed = HALFLING_WALK_FPS * randf_range(1.0 - WALK_SPEED_VARIATION, 1.0 + WALK_SPEED_VARIATION)
 
 	var frames := SpriteFrames.new()
 	frames.add_animation(&"idle")
@@ -133,7 +136,7 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D, p_spawn_build
 
 func _add_walk_animation(frames: SpriteFrames, walk_sheet: Texture2D, frame_size: Vector2) -> void:
 	frames.add_animation(&"walk")
-	frames.set_animation_speed(&"walk", HALFLING_WALK_FPS)
+	frames.set_animation_speed(&"walk", walk_animation_speed)
 	frames.set_animation_loop(&"walk", true)
 
 	var sheet_size: Vector2 = walk_sheet.get_size()

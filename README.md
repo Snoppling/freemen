@@ -21,7 +21,7 @@ A side-view lane battler built with **Godot 4** (GDScript). Recruit troops, marc
 - They spread into their assigned lane after clearing the building. Unobstructed troops keep their lane.
 - A stationary ally blocking the path triggers a deterministic check of the adjacent lanes. If both are occupied, the troop waits in its current lane.
 - Fighters stay in position and can attack enemies in their own or an adjacent lane. Troops do not push through each other.
-- Stationary blocked troops explicitly wait and leave the walk animation immediately. Walk cycles preserve their phase across restarts instead of randomly snapping to a new frame.
+- Stationary blocked troops explicitly wait and leave the walk animation immediately. Each troop receives a random initial walk phase and slight playback-speed variation; restarts preserve that phase instead of randomly snapping to a new frame.
 
 ## Tests
 

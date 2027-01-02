@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_spacing_boundary_is_blocked()
 	_test_stationary_waiting_suppresses_walk_animation()
 	_test_walk_restart_preserves_animation_phase()
+	_test_walk_speed_variation_preserves_restart_phase()
 	_test_adjacent_lane_enemy_is_attacked_without_movement()
 	_test_distant_lane_enemy_does_not_trigger_combat()
 	_test_blocked_fighter_does_not_attack_through_ally()
@@ -209,6 +210,37 @@ func _test_walk_restart_preserves_animation_phase() -> void:
 	_check(troop.body_sprite.animation == &"idle" and troop.walk_frame == 3 and is_equal_approx(troop.walk_frame_progress, 0.25), "leaving walk stores the current animation phase")
 	troop._update_animation(0.0, true)
 	_check(troop.body_sprite.animation == &"walk" and troop.body_sprite.frame == 3 and is_equal_approx(troop.body_sprite.frame_progress, 0.25), "restarting walk restores the phase instead of randomizing it")
+	world.free()
+
+
+func _test_walk_speed_variation_preserves_restart_phase() -> void:
+	var world: Node2D = _make_world()
+	var troops: Array = []
+	var speeds: Dictionary = {}
+	var phases: Dictionary = {}
+	var valid_speeds: bool = true
+	var minimum_speed: float = TROOP_SCRIPT.HALFLING_WALK_FPS * (1.0 - TROOP_SCRIPT.WALK_SPEED_VARIATION)
+	var maximum_speed: float = TROOP_SCRIPT.HALFLING_WALK_FPS * (1.0 + TROOP_SCRIPT.WALK_SPEED_VARIATION)
+	for i in range(12):
+		var troop: CharacterBody2D = _make_troop(world, 0, Vector2(100.0 + float(i) * 30.0, 560))
+		troops.append(troop)
+		var speed: float = troop.walk_animation_speed
+		speeds[speed] = true
+		phases["%d:%f" % [troop.walk_frame, troop.walk_frame_progress]] = true
+		if speed < minimum_speed or speed > maximum_speed:
+			valid_speeds = false
+		if not is_equal_approx(troop.body_sprite.sprite_frames.get_animation_speed(&"walk"), speed):
+			valid_speeds = false
+	_check(valid_speeds, "per-troop walk speeds stay within variation bounds and apply to SpriteFrames")
+	_check(speeds.size() > 1 and phases.size() > 1, "troops receive varied walk speeds and initial phases")
+	var first: CharacterBody2D = troops[0]
+	var initial_speed: float = first.walk_animation_speed
+	var initial_frame: int = first.walk_frame
+	var initial_progress: float = first.walk_frame_progress
+	first._update_animation(0.0, true)
+	first._update_animation(0.0, false)
+	first._update_animation(0.0, true)
+	_check(is_equal_approx(first.walk_animation_speed, initial_speed) and first.body_sprite.frame == initial_frame and is_equal_approx(first.body_sprite.frame_progress, initial_progress), "speed variation does not change phase preservation across restarts")
 	world.free()
 
 
