@@ -50,6 +50,9 @@ const LANE_Y_MAX: float = PATH_Y_MAX - 10.0
 const PLAYER_BUILDING_X: float = 200.0
 const ENEMY_BUILDING_X: float = WORLD_WIDTH - 200.0
 const BUILDING_Y: float = GROUND_Y + 20.0
+const BUILDING_Z_INDEX: int = 10
+const SPAWN_BEHIND_BUILDING_OFFSET: float = 100.0
+const SPAWN_TROOP_SPACING: float = 16.0
 
 @export var terrain_type: TerrainType = TerrainType.PINE_FOREST
 
@@ -247,6 +250,7 @@ func _spawn_side_bushes() -> void:
 
 func _spawn_buildings() -> void:
 	player_building = BUILDING_SCENE.instantiate()
+	player_building.z_index = BUILDING_Z_INDEX
 	add_child(player_building)
 	move_child(player_building, troop_container.get_index())
 	player_building.position = Vector2(PLAYER_BUILDING_X, BUILDING_Y)
@@ -254,6 +258,7 @@ func _spawn_buildings() -> void:
 	player_building.destroyed.connect(_on_building_destroyed)
 
 	enemy_building = BUILDING_SCENE.instantiate()
+	enemy_building.z_index = BUILDING_Z_INDEX
 	add_child(enemy_building)
 	move_child(enemy_building, troop_container.get_index())
 	enemy_building.position = Vector2(ENEMY_BUILDING_X, BUILDING_Y)
@@ -326,26 +331,37 @@ func _on_recruit_pressed() -> void:
 	message_label.text = "Halfling militia recruited!"
 
 	var troop_count: int = meta_progression.get_troop_count()
-	for i in range(troop_count):
-		var offset: float = (i - (troop_count - 1) * 0.5) * 25.0
+	for _i in range(troop_count):
 		var lane_y: float = randf_range(LANE_Y_MIN, LANE_Y_MAX)
-		_spawn_troop(0, PLAYER_BUILDING_X + 60 + offset, lane_y)
+		_spawn_troop(0, lane_y)
 
 
 func _on_ai_spawn_troop(team: int) -> void:
 	if not game_active:
 		return
-	var offset: float = randf_range(-30.0, 30.0)
 	var lane_y: float = randf_range(LANE_Y_MIN, LANE_Y_MAX)
-	_spawn_troop(team, ENEMY_BUILDING_X - 60 + offset, lane_y)
+	_spawn_troop(team, lane_y)
 
 
-func _spawn_troop(team: int, x_pos: float, lane_y: float) -> void:
+func _spawn_troop(team: int, lane_y: float) -> void:
+	var own_building: Node2D = player_building if team == 0 else enemy_building
+	var target_building: Node2D = enemy_building if team == 0 else player_building
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+	var spawn_x: float = own_building.position.x - forward_dir * SPAWN_BEHIND_BUILDING_OFFSET
+	for ally in get_tree().get_nodes_in_group("team_%d" % team):
+		if not is_instance_valid(ally) or ally.is_dead or ally.has_cleared_spawn_building:
+			continue
+		if ally.spawn_building != own_building:
+			continue
+		if team == 0:
+			spawn_x = minf(spawn_x, ally.position.x - SPAWN_TROOP_SPACING)
+		else:
+			spawn_x = maxf(spawn_x, ally.position.x + SPAWN_TROOP_SPACING)
+	spawn_x = clampf(spawn_x, 20.0, WORLD_WIDTH - 20.0)
 	var troop := TROOP_SCENE.instantiate()
 	troop_container.add_child(troop)
-	troop.position.x = x_pos
-	var target_building: Node2D = enemy_building if team == 0 else player_building
-	troop.setup(team, lane_y, target_building)
+	troop.position.x = spawn_x
+	troop.setup(team, lane_y, target_building, own_building)
 
 
 func _update_money_label() -> void:

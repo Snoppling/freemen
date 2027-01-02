@@ -16,3 +16,11 @@ position = Vector2(0, -23)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_troop")
 
+[node name="HitBlood" type="CPUParticles2D" parent="."]
+position = Vector2(0, -23)
+emitting = false
+
+[node name="BleedingBlood" type="CPUParticles2D" parent="."]
+position = Vector2(0, -12)
+emitting = false
+

@@ -24,6 +24,7 @@ const GOBLIN_TEXTURE: Texture2D = preload("res://assets/units/enemy_units/goblin
 const UNIT_SPRITE_SCALE: float = 0.32
 const HALFLING_WALK_FRAME_COUNT: int = 6
 const HALFLING_WALK_FPS: float = 12.0
+const SPAWN_CLEAR_OFFSET: float = 120.0
 
 var max_hp: int = GAME_STATS.HALFLING_HP
 var hp: int = GAME_STATS.HALFLING_HP
@@ -32,17 +33,21 @@ var attack_interval: float = 1.0
 var attack_timer: float = 0.0
 var move_speed: float = 60.0
 var attack_range: float = 24.0
-var detection_range: float = 50.0
 var friendly_spacing: float = 23.0
 var team: int = 0
 var troop_name: String = "Halfling Militia"
 var state: State = State.WALKING
 var target_troop: Node2D = null
 var enemy_building: Node2D = null
+var spawn_building: Node2D = null
+var has_cleared_spawn_building: bool = true
 var is_dead: bool = false
 
-const LANE_MIN_Y: float = 577.0
-const LANE_MAX_Y: float = 606.0
+@export var blood_particle_texture: Texture2D
+
+const LANE_MIN_Y: float = 540.0
+const LANE_MAX_Y: float = 600.0
+const LANE_ATTACK_RANGE: float = 12.0
 const LANE_CHANGE_STEP: float = 14.0
 const LANE_CHANGE_SPEED: float = 40.0
 
@@ -55,14 +60,26 @@ var bob_frequency: float = 14.0
 var sprite_base_y: float = 0.0
 
 @onready var body_sprite: AnimatedSprite2D = $Body
+@onready var hit_blood: CPUParticles2D = $HitBlood
+@onready var bleeding_blood: CPUParticles2D = $BleedingBlood
 
 
-func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
+func _ready() -> void:
+	_configure_blood_particles()
+
+
+func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D, p_spawn_building: Node2D = null) -> void:
 	team = p_team
-	lane_y = p_lane_y
-	target_lane_y = p_lane_y
-	position.y = p_lane_y
+	lane_y = clampf(p_lane_y, LANE_MIN_Y, LANE_MAX_Y)
+	target_lane_y = lane_y
 	enemy_building = p_enemy_building
+	spawn_building = p_spawn_building
+	has_cleared_spawn_building = spawn_building == null
+	if has_cleared_spawn_building:
+		position.y = lane_y
+	else:
+		position.y = spawn_building.position.y
+		target_lane_y = position.y
 
 	bob_phase = randf() * TAU
 	bob_timer = randf() * TAU
@@ -86,6 +103,7 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D) -> void:
 
 	add_to_group("troops")
 	add_to_group("team_%d" % team)
+	_update_bleeding()
 
 
 func _add_walk_animation(frames: SpriteFrames, walk_sheet: Texture2D, frame_size: Vector2) -> void:
@@ -102,6 +120,52 @@ func _add_walk_animation(frames: SpriteFrames, walk_sheet: Texture2D, frame_size
 		frames.add_frame(&"walk", atlas)
 
 
+func _configure_blood_particles() -> void:
+	var texture: Texture2D = blood_particle_texture
+	if texture == null:
+		var image: Image = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		image.fill(Color.WHITE)
+		texture = ImageTexture.create_from_image(image)
+
+	hit_blood.texture = texture
+	hit_blood.emitting = false
+	hit_blood.amount = 12
+	hit_blood.lifetime = 0.45
+	hit_blood.one_shot = true
+	hit_blood.explosiveness = 1.0
+	hit_blood.randomness = 0.35
+	hit_blood.direction = Vector2(0, -1)
+	hit_blood.spread = 55.0
+	hit_blood.gravity = Vector2(0, 180)
+	hit_blood.initial_velocity_min = 45.0
+	hit_blood.initial_velocity_max = 95.0
+	hit_blood.scale_amount_min = 0.5
+	hit_blood.scale_amount_max = 1.25
+	hit_blood.angular_velocity_min = -120.0
+	hit_blood.angular_velocity_max = 120.0
+	hit_blood.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	hit_blood.emission_sphere_radius = 5.0
+	hit_blood.color = Color(0.65, 0.02, 0.02, 0.95)
+	hit_blood.local_coords = false
+
+	bleeding_blood.texture = texture
+	bleeding_blood.emitting = false
+	bleeding_blood.amount = 8
+	bleeding_blood.lifetime = 0.75
+	bleeding_blood.randomness = 0.4
+	bleeding_blood.direction = Vector2(0, 1)
+	bleeding_blood.spread = 20.0
+	bleeding_blood.gravity = Vector2(0, 140)
+	bleeding_blood.initial_velocity_min = 12.0
+	bleeding_blood.initial_velocity_max = 28.0
+	bleeding_blood.scale_amount_min = 0.35
+	bleeding_blood.scale_amount_max = 0.75
+	bleeding_blood.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	bleeding_blood.emission_rect_extents = Vector2(4, 2)
+	bleeding_blood.color = Color(0.45, 0.0, 0.0, 0.85)
+	bleeding_blood.local_coords = false
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
@@ -109,9 +173,10 @@ func _physics_process(delta: float) -> void:
 	if attack_timer > 0.0:
 		attack_timer -= delta
 
+	_update_spawn_clearance()
 	var previous_position: Vector2 = position
 
-	if state == State.WALKING and abs(position.y - target_lane_y) > 0.5:
+	if has_cleared_spawn_building and (state == State.WALKING or state == State.FIGHTING) and abs(position.y - target_lane_y) > 0.5:
 		position.y = move_toward(position.y, target_lane_y, LANE_CHANGE_SPEED * delta)
 
 	match state:
@@ -124,6 +189,20 @@ func _physics_process(delta: float) -> void:
 
 	var is_moving: bool = position.distance_squared_to(previous_position) > 0.0001
 	_update_animation(delta, is_moving)
+
+
+func _update_spawn_clearance() -> void:
+	if has_cleared_spawn_building:
+		return
+	if spawn_building == null or not is_instance_valid(spawn_building):
+		has_cleared_spawn_building = true
+		target_lane_y = lane_y
+		return
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+	var clearance_x: float = spawn_building.position.x + forward_dir * SPAWN_CLEAR_OFFSET
+	if (position.x - clearance_x) * forward_dir >= 0.0:
+		has_cleared_spawn_building = true
+		target_lane_y = lane_y
 
 
 func _update_animation(delta: float, is_moving: bool) -> void:
@@ -148,7 +227,7 @@ func _update_bob(delta: float, is_moving: bool) -> void:
 
 
 func _walk(delta: float) -> void:
-	var enemy = _find_enemy_in_range()
+	var enemy = _find_frontmost_enemy()
 	if enemy != null:
 		target_troop = enemy
 		state = State.FIGHTING
@@ -168,7 +247,7 @@ func _walk(delta: float) -> void:
 
 
 func _try_change_lane() -> void:
-	if abs(position.y - target_lane_y) > 1.0:
+	if not has_cleared_spawn_building or abs(position.y - target_lane_y) > 1.0:
 		return
 
 	var directions: Array[float] = [-1.0, 1.0]
@@ -201,20 +280,34 @@ func _is_lane_clear(check_y: float) -> bool:
 
 
 func _fight(delta: float) -> void:
-	if not is_instance_valid(target_troop) or target_troop.is_dead:
+	var enemy: Node2D = _find_frontmost_enemy()
+	if enemy == null:
 		target_troop = null
 		state = State.WALKING
 		return
 
-	var dist: float = abs(position.x - target_troop.position.x)
-	if dist > attack_range:
-		var dir: float = sign(target_troop.position.x - position.x)
-		position.x += dir * move_speed * delta
+	target_troop = enemy
+	var desired_lane_y: float = clampf(target_troop.position.y, LANE_MIN_Y, LANE_MAX_Y)
+	if abs(position.y - desired_lane_y) <= 0.5 or _is_lane_clear(desired_lane_y):
+		target_lane_y = desired_lane_y
+	var forward_dir: float = 1.0 if team == 0 else -1.0
+	var forward_dist: float = (target_troop.position.x - position.x) * forward_dir
+	if forward_dist > attack_range:
+		position.x += forward_dir * minf(move_speed * delta, forward_dist - attack_range)
+		return
+	if forward_dist < -attack_range:
+		target_troop = null
+		state = State.WALKING
+		return
+	if abs(position.y - target_troop.position.y) > LANE_ATTACK_RANGE:
 		return
 
 	if attack_timer <= 0.0:
 		attack_timer = attack_interval
-		target_troop.take_damage(damage)
+		var hit_direction: float = sign(target_troop.position.x - position.x)
+		if is_zero_approx(hit_direction):
+			hit_direction = forward_dir
+		target_troop.take_damage(damage, hit_direction)
 
 
 func _attack_building(_delta: float) -> void:
@@ -249,38 +342,52 @@ func _is_blocked_by_friendly() -> bool:
 	return false
 
 
-func _find_enemy_in_range() -> Node2D:
+func _find_frontmost_enemy() -> Node2D:
 	var enemies: Array = get_tree().get_nodes_in_group("team_%d" % (1 - team))
 	var closest: Node2D = null
-	var closest_dist: float = detection_range
+	var closest_forward: float = INF
+	var closest_lane: float = INF
 	var forward_dir: float = 1.0 if team == 0 else -1.0
 
 	for enemy in enemies:
 		if not is_instance_valid(enemy) or enemy.is_dead:
 			continue
-		var dy: float = abs(position.y - enemy.position.y)
-		if dy > 30.0:
+		var forward_dist: float = (enemy.position.x - position.x) * forward_dir
+		if forward_dist < -attack_range:
 			continue
-		var dist: float = abs(position.x - enemy.position.x)
-		if dist >= closest_dist:
-			continue
-		var enemy_dir: float = sign(enemy.position.x - position.x)
-		if enemy_dir == forward_dir or dist <= attack_range:
+		var lane_dist: float = abs(position.y - enemy.position.y)
+		var ranked_dist: float = maxf(0.0, forward_dist)
+		if ranked_dist < closest_forward or (is_equal_approx(ranked_dist, closest_forward) and lane_dist < closest_lane):
 			closest = enemy
-			closest_dist = dist
+			closest_forward = ranked_dist
+			closest_lane = lane_dist
 
 	return closest
 
 
-func take_damage(amount: int) -> void:
-	if is_dead:
+func take_damage(amount: int, hit_direction: float = 0.0) -> void:
+	if is_dead or amount <= 0:
 		return
 	hp -= amount
+	if is_zero_approx(hit_direction):
+		hit_blood.direction = Vector2(0, -1)
+	else:
+		hit_blood.direction = Vector2(hit_direction, -0.65).normalized()
+	hit_blood.restart()
+	_update_bleeding()
 	if hp <= 0:
 		_die()
 
 
+func _update_bleeding() -> void:
+	bleeding_blood.emitting = not is_dead and hp > 0 and max_hp > 0 and float(hp) / float(max_hp) < 0.5
+
+
 func _die() -> void:
 	is_dead = true
+	bleeding_blood.emitting = false
+	body_sprite.visible = false
+	set_physics_process(false)
 	died.emit(self)
-	queue_free()
+	var death_timer: SceneTreeTimer = get_tree().create_timer(hit_blood.lifetime)
+	death_timer.timeout.connect(queue_free)
