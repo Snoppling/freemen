@@ -42,6 +42,7 @@ var troop_name: String = "Halfling Militia"
 var state: State = State.WALKING
 var target_troop: Node2D = null
 var is_engaging: bool = false
+var is_waiting: bool = false
 var enemy_building: Node2D = null
 var spawn_building: Node2D = null
 var has_cleared_spawn_building: bool = true
@@ -59,6 +60,7 @@ const LANE_CHANGE_SPEED: float = 40.0
 const LANE_ARRIVAL_TOLERANCE: float = 0.01
 const LANE_CLEARANCE_X_BUFFER: float = 8.0
 const MOVEMENT_EPSILON: float = 0.001
+const SPACING_EPSILON: float = 0.05
 
 
 static func get_lane_y(lane_index: int) -> float:
@@ -72,6 +74,8 @@ static func get_lane_index(y_position: float) -> int:
 var lane_y: float = 0.0
 var target_lane_y: float = 0.0
 var walk_hold_timer: float = 0.0
+var walk_frame: int = 0
+var walk_frame_progress: float = 0.0
 var bob_timer: float = 0.0
 var bob_phase: float = 0.0
 var bob_amplitude: float = 1.5
@@ -102,6 +106,8 @@ func setup(p_team: int, p_lane_y: float, p_enemy_building: Node2D, p_spawn_build
 
 	bob_phase = randf() * TAU
 	bob_timer = randf() * TAU
+	walk_frame = randi() % HALFLING_WALK_FRAME_COUNT
+	walk_frame_progress = randf()
 
 	var frames := SpriteFrames.new()
 	frames.add_animation(&"idle")
@@ -194,6 +200,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_spawn_clearance()
 	is_engaging = false
+	is_waiting = false
 	var previous_position: Vector2 = position
 
 	if has_cleared_spawn_building and (state == State.WALKING or state == State.FIGHTING) and abs(position.y - target_lane_y) > LANE_ARRIVAL_TOLERANCE:
@@ -209,10 +216,13 @@ func _physics_process(delta: float) -> void:
 
 	var intentional_movement: bool = position.distance_squared_to(previous_position) > 0.0025
 	if intentional_movement:
+		is_waiting = false
 		walk_hold_timer = WALK_ANIMATION_HOLD
 	else:
 		walk_hold_timer = maxf(0.0, walk_hold_timer - delta)
-	_update_animation(delta, walk_hold_timer > 0.0 and not is_engaging)
+		if is_waiting:
+			walk_hold_timer = 0.0
+	_update_animation(delta, walk_hold_timer > 0.0 and not is_engaging and not is_waiting)
 
 
 func _update_spawn_clearance() -> void:
@@ -236,10 +246,13 @@ func _update_animation(delta: float, is_moving: bool) -> void:
 
 	var next_animation: StringName = &"walk" if is_moving else &"idle"
 	if body_sprite.animation != next_animation:
+		if body_sprite.animation == &"walk":
+			walk_frame = body_sprite.frame
+			walk_frame_progress = body_sprite.frame_progress
 		body_sprite.play(next_animation)
 		if next_animation == &"walk":
-			body_sprite.frame = randi() % HALFLING_WALK_FRAME_COUNT
-			body_sprite.frame_progress = randf()
+			body_sprite.frame = walk_frame
+			body_sprite.frame_progress = walk_frame_progress
 
 
 func _update_bob(delta: float, is_moving: bool) -> void:
@@ -264,11 +277,14 @@ func _walk(delta: float) -> void:
 			return
 
 	if _get_blocking_ally() != null:
+		is_waiting = true
 		if _get_blocking_ally(true) != null:
 			_try_change_lane()
 		return
 
-	_move_forward(delta)
+	var allowed_distance: float = _move_forward(delta)
+	if allowed_distance <= MOVEMENT_EPSILON:
+		is_waiting = true
 
 
 func _is_changing_lane() -> bool:
@@ -315,6 +331,7 @@ func _fight(_delta: float) -> void:
 
 	target_troop = enemy
 	if _get_blocking_ally() != null:
+		is_waiting = true
 		if _get_blocking_ally(true) != null:
 			_try_change_lane()
 		return
@@ -358,9 +375,11 @@ func _move_forward_checked(distance: float) -> float:
 	return maxf(0.0, allowed_distance)
 
 
-func _move_forward(delta: float) -> void:
+func _move_forward(delta: float) -> float:
 	var forward_dir: float = 1.0 if team == 0 else -1.0
-	position.x += forward_dir * _move_forward_checked(move_speed * delta)
+	var allowed_distance: float = _move_forward_checked(move_speed * delta)
+	position.x += forward_dir * allowed_distance
+	return allowed_distance
 
 
 func _is_ally_in_front(ally: Node2D, forward_dir: float) -> bool:
@@ -393,7 +412,7 @@ func _get_blocking_ally(stationary_only: bool = false) -> Node2D:
 		if not _is_ally_in_movement_corridor(ally) or not _is_ally_in_front(ally, forward_dir):
 			continue
 		var forward_dist: float = (ally.position.x - position.x) * forward_dir
-		if forward_dist < friendly_spacing:
+		if forward_dist <= friendly_spacing + SPACING_EPSILON:
 			return ally
 	return null
 

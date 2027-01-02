@@ -20,6 +20,9 @@ func _run() -> void:
 	_test_stationary_blocker_uses_deterministic_adjacent_lane()
 	_test_no_adjacent_space_means_waiting_in_lane()
 	_test_walking_ally_does_not_trigger_lane_change()
+	_test_spacing_boundary_is_blocked()
+	_test_stationary_waiting_suppresses_walk_animation()
+	_test_walk_restart_preserves_animation_phase()
 	_test_adjacent_lane_enemy_is_attacked_without_movement()
 	_test_distant_lane_enemy_does_not_trigger_combat()
 	_test_blocked_fighter_does_not_attack_through_ally()
@@ -152,6 +155,63 @@ func _test_walking_ally_does_not_trigger_lane_change() -> void:
 	world.free()
 
 
+func _test_spacing_boundary_is_blocked() -> void:
+	for gap in [23.0, 23.01]:
+		var world: Node2D = _make_world()
+		var back: CharacterBody2D = _make_troop(world, 0, Vector2(100, 560))
+		var front: CharacterBody2D = _make_troop(world, 0, Vector2(100.0 + gap, 560))
+		front.state = TROOP_SCRIPT.State.FIGHTING
+		back._walk(1.0 / 60.0)
+		_check(back._get_blocking_ally() != null and back.is_waiting, "a stationary ally at gap %.2f counts as blocking" % gap)
+		_check(is_equal_approx(back.position.x, 100.0) and is_equal_approx(back.target_lane_y, 540.0), "gap %.2f triggers a lane check without micro-movement" % gap)
+		world.free()
+	var world: Node2D = _make_world()
+	var back: CharacterBody2D = _make_troop(world, 0, Vector2(100, 560))
+	var front: CharacterBody2D = _make_troop(world, 0, Vector2(123.10, 560))
+	front.state = TROOP_SCRIPT.State.FIGHTING
+	var initially_blocked: bool = back._get_blocking_ally() != null
+	back._walk(1.0 / 60.0)
+	_check(not initially_blocked and back.position.x > 100.0 and not back.is_waiting, "an ally beyond the spacing tolerance does not cause waiting")
+	world.free()
+
+
+func _test_stationary_waiting_suppresses_walk_animation() -> void:
+	var world: Node2D = _make_world()
+	var back: CharacterBody2D = _make_troop(world, 0, Vector2(100, 560))
+	var front: CharacterBody2D = _make_troop(world, 0, Vector2(123, 560))
+	var upper: CharacterBody2D = _make_troop(world, 0, Vector2(100, 540))
+	var lower: CharacterBody2D = _make_troop(world, 0, Vector2(100, 580))
+	for troop in [front, upper, lower]:
+		troop.state = TROOP_SCRIPT.State.FIGHTING
+	back.walk_hold_timer = TROOP_SCRIPT.WALK_ANIMATION_HOLD
+	back.body_sprite.play(&"walk")
+	back._physics_process(1.0 / 60.0)
+	_check(back.is_waiting and back.body_sprite.animation == &"idle", "a stationary waiting troop immediately leaves the walk animation")
+	_check(is_equal_approx(back.walk_hold_timer, 0.0), "waiting clears the walk hold instead of animating in place")
+	world.free()
+	var moving_world: Node2D = _make_world()
+	var moving: CharacterBody2D = _make_troop(moving_world, 0, Vector2(100, 560))
+	var blocker: CharacterBody2D = _make_troop(moving_world, 0, Vector2(123, 560))
+	blocker.state = TROOP_SCRIPT.State.FIGHTING
+	moving._physics_process(1.0 / 60.0)
+	moving._physics_process(1.0 / 60.0)
+	_check(moving._is_changing_lane() and not moving.is_waiting and moving.body_sprite.animation == &"walk", "real lane movement still plays the walk animation")
+	moving_world.free()
+
+
+func _test_walk_restart_preserves_animation_phase() -> void:
+	var world: Node2D = _make_world()
+	var troop: CharacterBody2D = _make_troop(world, 0, Vector2(100, 560))
+	troop._update_animation(0.0, true)
+	troop.body_sprite.frame = 3
+	troop.body_sprite.frame_progress = 0.25
+	troop._update_animation(0.0, false)
+	_check(troop.body_sprite.animation == &"idle" and troop.walk_frame == 3 and is_equal_approx(troop.walk_frame_progress, 0.25), "leaving walk stores the current animation phase")
+	troop._update_animation(0.0, true)
+	_check(troop.body_sprite.animation == &"walk" and troop.body_sprite.frame == 3 and is_equal_approx(troop.body_sprite.frame_progress, 0.25), "restarting walk restores the phase instead of randomizing it")
+	world.free()
+
+
 func _test_adjacent_lane_enemy_is_attacked_without_movement() -> void:
 	var world: Node2D = _make_world()
 	var troop: CharacterBody2D = _make_troop(world, 0, Vector2(300, 540))
@@ -236,6 +296,7 @@ func _test_large_battle_obeys_lane_and_combat_rules() -> void:
 	var overlapped: bool = false
 	var unexpected_lane_change: bool = false
 	var fighting_movement: bool = false
+	var waiting_animation: bool = false
 	var battle_resolved: bool = false
 	for frame in range(60 * 45):
 		for troop in troops:
@@ -250,6 +311,8 @@ func _test_large_battle_obeys_lane_and_combat_rules() -> void:
 				unexpected_lane_change = true
 			if previous_state == TROOP_SCRIPT.State.FIGHTING and troop.state == TROOP_SCRIPT.State.FIGHTING and not is_equal_approx(previous_position.x, troop.position.x):
 				fighting_movement = true
+			if troop.is_waiting and troop.team == 0 and troop.body_sprite.animation == &"walk":
+				waiting_animation = true
 			if abs(troop.position.x - previous_position.x) > 1.001 or abs(troop.position.y - previous_position.y) > 0.668:
 				fighting_movement = true
 		for i in range(troops.size()):
@@ -275,6 +338,7 @@ func _test_large_battle_obeys_lane_and_combat_rules() -> void:
 			break
 	_check(not unexpected_lane_change, "24-troop battle changes lanes only for a stationary blocker")
 	_check(not fighting_movement, "24-troop battle has no fighting movement, pushing, or teleports")
+	_check(not waiting_animation, "24-troop battle never plays walk animation while explicitly waiting")
 	_check(not overlapped, "24-troop battle has no hard friendly overlaps")
 	_check(battle_resolved, "24-troop battle resolves without deadlocking")
 	world.free()
