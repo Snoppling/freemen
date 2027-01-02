@@ -15,8 +15,6 @@ func _run() -> void:
 	seed(73021)
 	_test_blocked_fighter_waits_when_lanes_are_full()
 	_test_blocked_fighter_uses_clear_adjacent_lane()
-	_test_unobstructed_lane_change_keeps_forward_momentum()
-	_test_lane_change_checks_destination_lane()
 	_test_lane_clearance_checks_behind_and_reservations()
 	_test_forward_movement_respects_friendly_and_lane_clearance()
 	_test_blocked_fighter_attacks_when_in_range()
@@ -105,40 +103,9 @@ func _test_blocked_fighter_uses_clear_adjacent_lane() -> void:
 	_check(is_equal_approx(abs(back.target_lane_y - 560.0), TROOP_SCRIPT.LANE_CHANGE_STEP), "a blocked fighter reserves a clear adjacent lane")
 	var reserved_lane: float = back.target_lane_y
 	back._physics_process(0.25)
-	_check(is_equal_approx(back.position.x, 100.0), "a blocked fighter does not advance during its lane change")
+	_check(is_equal_approx(back.position.x, 100.0), "a fighter waits for its lane change before moving forward")
 	_check(is_equal_approx(back.target_lane_y, reserved_lane), "a fighter keeps its reserved lane while changing lanes")
 	_check(back.position.y < 560.0 or back.position.y > 560.0, "a fighter moves smoothly toward the reserved lane")
-	world.free()
-
-
-func _test_unobstructed_lane_change_keeps_forward_momentum() -> void:
-	var world: Node2D = _make_world()
-	var troop: CharacterBody2D = _make_troop(world, 0, Vector2(100, 540))
-	var enemy: CharacterBody2D = _make_troop(world, 1, Vector2(400, 600))
-	troop.state = TROOP_SCRIPT.State.FIGHTING
-	troop.target_troop = enemy
-	troop.target_lane_y = 600.0
-	troop.enemy_building = null
-	enemy.enemy_building = null
-	_update_context([troop, enemy])
-	var stalled: bool = false
-	for frame in range(120):
-		var previous_x: float = troop.position.x
-		troop._physics_process(1.0 / 60.0)
-		if troop._is_changing_lane() and is_equal_approx(troop.position.x, previous_x):
-			stalled = true
-	_check(not stalled, "an unobstructed troop keeps advancing while changing lanes")
-	_check(troop.position.x > 200.0, "lane alignment does not cause a random forward stop")
-	world.free()
-
-
-func _test_lane_change_checks_destination_lane() -> void:
-	var world: Node2D = _make_world()
-	var troop: CharacterBody2D = _make_troop(world, 0, Vector2(100, 560))
-	var destination_blocker: CharacterBody2D = _make_troop(world, 0, Vector2(120, 580))
-	troop.target_lane_y = 580.0
-	_update_context([troop, destination_blocker])
-	_check(troop._is_blocked_by_friendly(), "a destination-lane obstacle blocks forward movement during a lane change")
 	world.free()
 
 

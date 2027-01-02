@@ -299,6 +299,8 @@ func _walk(delta: float) -> void:
 			state = State.ATTACKING_BUILDING
 			return
 
+	if _is_changing_lane():
+		return
 	if _is_blocked_by_friendly():
 		_try_change_lane()
 		return
@@ -378,7 +380,7 @@ func _fight(delta: float) -> void:
 	_assign_target(enemy)
 	var desired_position: Vector2 = _get_formation_position(enemy)
 	var desired_forward_dx: float = (desired_position.x - position.x) * forward_dir
-	if desired_forward_dx > 0.5 and not _is_blocked_by_friendly():
+	if desired_forward_dx > 0.5 and not _is_changing_lane() and not _is_blocked_by_friendly():
 		var allowed_distance: float = _move_forward_checked(minf(move_speed * delta, desired_forward_dx))
 		position.x += forward_dir * allowed_distance
 		return
@@ -431,7 +433,7 @@ func _move_forward_checked(distance: float) -> float:
 	for ally in _get_allies():
 		if ally == self or not is_instance_valid(ally) or ally.is_dead:
 			continue
-		if not _is_ally_in_movement_corridor(ally):
+		if abs(ally.position.y - position.y) >= FRIENDLY_LANE_SPACING:
 			continue
 		if not _is_ally_in_front(ally, forward_dir):
 			continue
@@ -452,18 +454,12 @@ func _is_ally_in_front(ally: Node2D, forward_dir: float) -> bool:
 	return forward_dist > 0.0
 
 
-func _is_ally_in_movement_corridor(ally: Node2D) -> bool:
-	if abs(ally.position.y - position.y) < FRIENDLY_LANE_SPACING:
-		return true
-	return _is_changing_lane() and abs(ally.position.y - target_lane_y) < FRIENDLY_LANE_SPACING
-
-
 func _is_blocked_by_friendly() -> bool:
 	var forward_dir: float = 1.0 if team == 0 else -1.0
 	for ally in _get_allies():
 		if ally == self or not is_instance_valid(ally) or ally.is_dead:
 			continue
-		if not _is_ally_in_movement_corridor(ally):
+		if abs(ally.position.y - position.y) >= FRIENDLY_LANE_SPACING:
 			continue
 		if not _is_ally_in_front(ally, forward_dir):
 			continue
