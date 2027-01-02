@@ -3,6 +3,7 @@ extends Node2D
 enum TerrainType { PINE_FOREST, SPARSE_FOREST }
 
 const GAME_STATS = preload("res://scripts/game_stats.gd")
+const TROOP_SCRIPT = preload("res://scripts/troop.gd")
 const TROOP_SCENE: PackedScene = preload("res://scenes/troop.tscn")
 const BUILDING_SCENE: PackedScene = preload("res://scenes/building.tscn")
 const BUSH_VARIANTS: Array[Texture2D] = [
@@ -110,6 +111,7 @@ func configure_level(level_index: int) -> void:
 
 
 func _ready() -> void:
+	process_physics_priority = 100
 	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	parallax_origin_x = camera_2d.position.x
 	_spawn_pines()
@@ -135,6 +137,16 @@ func _ready() -> void:
 	income_label.text = "Income: %.1f/s" % player_income
 	_update_money_label()
 	message_label.text = "Recruit halfling militia to defend your longhouse!"
+
+
+func _physics_process(_delta: float) -> void:
+	if not game_active:
+		return
+	var troops: Array = get_tree().get_nodes_in_group("troops")
+	for _pass in range(4):
+		for i in range(troops.size()):
+			for j in range(i + 1, troops.size()):
+				TROOP_SCRIPT.separate_pair(troops[i], troops[j])
 
 
 func _process(delta: float) -> void:
