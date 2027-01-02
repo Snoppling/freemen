@@ -53,8 +53,7 @@ const ENEMY_BUILDING_X: float = WORLD_WIDTH - 200.0
 const BUILDING_Y: float = GROUND_Y + 20.0
 const BUILDING_Z_INDEX: int = 10
 const SPAWN_BEHIND_BUILDING_OFFSET: float = 80.0
-const SPAWN_TROOP_SPACING: float = 24.0
-const WORLD_EDGE_MARGIN: float = 20.0
+const SPAWN_TROOP_SPACING: float = 20.0
 
 @export var terrain_type: TerrainType = TerrainType.PINE_FOREST
 
@@ -66,7 +65,6 @@ var player_building: Node2D = null
 var enemy_building: Node2D = null
 var recruit_cooldown_timer: float = 0.0
 var parallax_origin_x: float = 0.0
-var pending_spawns: Array[Dictionary] = []
 
 @onready var meta_progression = get_node("/root/MetaProgression")
 @onready var scene_router: Node = get_node("/root/SceneRouter")
@@ -113,7 +111,7 @@ func configure_level(level_index: int) -> void:
 
 
 func _ready() -> void:
-	process_physics_priority = -100
+	process_physics_priority = 100
 	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	parallax_origin_x = camera_2d.position.x
 	_spawn_pines()
@@ -144,16 +142,11 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if not game_active:
 		return
-	_process_pending_spawns()
-	var team_troops: Array = [[], []]
-	for troop in get_tree().get_nodes_in_group("troops"):
-		if not is_instance_valid(troop) or troop.is_dead or troop.team < 0 or troop.team > 1:
-			continue
-		team_troops[troop.team].append(troop)
-	for team in range(2):
-		var attacker_counts: Dictionary = TROOP_SCRIPT.count_target_attackers(team_troops[team])
-		for troop in team_troops[team]:
-			troop.set_movement_context(team_troops[team], team_troops[1 - team], attacker_counts)
+	var troops: Array = get_tree().get_nodes_in_group("troops")
+	for _pass in range(4):
+		for i in range(troops.size()):
+			for j in range(i + 1, troops.size()):
+				TROOP_SCRIPT.separate_pair(troops[i], troops[j])
 
 
 func _process(delta: float) -> void:
@@ -363,11 +356,6 @@ func _on_ai_spawn_troop(team: int) -> void:
 
 
 func _spawn_troop(team: int, lane_y: float) -> void:
-	if not _try_spawn_troop(team, lane_y):
-		pending_spawns.append({"team": team, "lane_y": lane_y})
-
-
-func _try_spawn_troop(team: int, lane_y: float) -> bool:
 	var own_building: Node2D = player_building if team == 0 else enemy_building
 	var target_building: Node2D = enemy_building if team == 0 else player_building
 	var forward_dir: float = 1.0 if team == 0 else -1.0
@@ -381,23 +369,11 @@ func _try_spawn_troop(team: int, lane_y: float) -> bool:
 			spawn_x = minf(spawn_x, ally.position.x - SPAWN_TROOP_SPACING)
 		else:
 			spawn_x = maxf(spawn_x, ally.position.x + SPAWN_TROOP_SPACING)
-	if spawn_x < WORLD_EDGE_MARGIN or spawn_x > WORLD_WIDTH - WORLD_EDGE_MARGIN:
-		return false
+	spawn_x = clampf(spawn_x, 20.0, WORLD_WIDTH - 20.0)
 	var troop := TROOP_SCENE.instantiate()
 	troop_container.add_child(troop)
 	troop.position.x = spawn_x
 	troop.setup(team, lane_y, target_building, own_building)
-	return true
-
-
-func _process_pending_spawns() -> void:
-	if pending_spawns.is_empty():
-		return
-	var requests: Array[Dictionary] = pending_spawns
-	pending_spawns = []
-	for request in requests:
-		if not _try_spawn_troop(int(request["team"]), float(request["lane_y"])):
-			pending_spawns.append(request)
 
 
 func _update_money_label() -> void:
