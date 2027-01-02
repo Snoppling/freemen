@@ -9,3 +9,6 @@ const HALFLING_ATTACK: int = 5
 const PLAYER_INCOME: float = 2.5
 const INCOME_UPGRADE_COST: int = 50
 const INCOME_UPGRADE_AMOUNT: float = 1.0
+const WIN_GEM_REWARD: int = 10
+const TROOP_SIZE_UPGRADE_COST: int = 5
+const TROOP_SIZE_MAX_LEVEL: int = 3

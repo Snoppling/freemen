@@ -61,6 +61,9 @@ var enemy_building: Node2D = null
 var recruit_cooldown_timer: float = 0.0
 var parallax_origin_x: float = 0.0
 
+@onready var meta_progression = get_node("/root/MetaProgression")
+@onready var scene_router: Node = get_node("/root/SceneRouter")
+@onready var ui: CanvasLayer = $UI
 @onready var pine_back_container: Node2D = $PineBackContainer
 @onready var pine_front_container: Node2D = $PineFrontContainer
 @onready var bush_container: Node2D = $BushContainer
@@ -68,6 +71,12 @@ var parallax_origin_x: float = 0.0
 @onready var troop_container: Node2D = $TroopContainer
 @onready var camera_2d: Camera2D = $Camera2D
 @onready var money_label: Label = $UI/MoneyLabel
+@onready var gem_label: Label = $UI/GemLabel
+@onready var settings_button: TextureButton = $UI/SettingsButton
+@onready var settings_panel: Panel = $UI/SettingsPanel
+@onready var resume_button: Button = $UI/SettingsPanel/ResumeButton
+@onready var surrender_button: Button = $UI/SettingsPanel/SurrenderButton
+@onready var quit_game_button: Button = $UI/SettingsPanel/QuitGameButton
 @onready var recruit_button: TextureButton = $UI/RecruitButton
 @onready var recruit_cooldown_overlay: ColorRect = $UI/RecruitButton/CooldownOverlay
 @onready var recruit_cost_label: Label = $UI/RecruitCostLabel
@@ -77,6 +86,8 @@ var parallax_origin_x: float = 0.0
 @onready var message_label: Label = $UI/MessageLabel
 @onready var game_over_panel: Panel = $UI/GameOverPanel
 @onready var game_over_label: Label = $UI/GameOverPanel/GameOverLabel
+@onready var play_again_button: Button = $UI/GameOverPanel/PlayAgainButton
+@onready var game_over_menu_button: Button = $UI/GameOverPanel/MenuButton
 @onready var enemy_ai: Node = $EnemyAI
 
 
@@ -89,6 +100,7 @@ func configure_terrain(value: StringName) -> void:
 
 
 func _ready() -> void:
+	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	parallax_origin_x = camera_2d.position.x
 	_spawn_pines()
 	_spawn_bushes()
@@ -98,7 +110,16 @@ func _ready() -> void:
 	enemy_ai.spawn_troop.connect(_on_ai_spawn_troop)
 	recruit_button.pressed.connect(_on_recruit_pressed)
 	income_upgrade_button.pressed.connect(_on_income_upgrade_pressed)
+	settings_button.pressed.connect(_on_settings_pressed)
+	resume_button.pressed.connect(_on_resume_pressed)
+	surrender_button.pressed.connect(_on_surrender_pressed)
+	quit_game_button.pressed.connect(_on_quit_game_pressed)
+	play_again_button.pressed.connect(_on_play_again_pressed)
+	game_over_menu_button.pressed.connect(_on_game_over_menu_pressed)
 	game_over_panel.visible = false
+	settings_panel.visible = false
+	play_again_button.visible = false
+	gem_label.text = ": %d" % meta_progression.gems
 	recruit_cost_label.text = ": %d" % GAME_STATS.HALFLING_COST
 	income_upgrade_cost_label.text = ": %d" % GAME_STATS.INCOME_UPGRADE_COST
 	income_label.text = "Income: %.1f/s" % player_income
@@ -233,6 +254,44 @@ func _spawn_buildings() -> void:
 	enemy_building.destroyed.connect(_on_building_destroyed)
 
 
+func _on_settings_pressed() -> void:
+	if game_over_panel.visible:
+		return
+	settings_panel.visible = true
+	settings_button.disabled = true
+	game_active = false
+	enemy_ai.ai_active = false
+	get_tree().paused = true
+
+
+func _on_resume_pressed() -> void:
+	get_tree().paused = false
+	settings_panel.visible = false
+	settings_button.disabled = false
+	game_active = true
+	enemy_ai.ai_active = true
+
+
+func _on_surrender_pressed() -> void:
+	scene_router.call("show_menu")
+
+
+func _on_quit_game_pressed() -> void:
+	get_tree().quit()
+
+
+func _on_play_again_pressed() -> void:
+	scene_router.call("start_level", _terrain_name())
+
+
+func _on_game_over_menu_pressed() -> void:
+	scene_router.call("show_menu")
+
+
+func _terrain_name() -> StringName:
+	return &"sparse_forest" if terrain_type == TerrainType.SPARSE_FOREST else &"pine_forest"
+
+
 func _on_income_upgrade_pressed() -> void:
 	if not game_active:
 		return
@@ -263,8 +322,9 @@ func _on_recruit_pressed() -> void:
 	_update_money_label()
 	message_label.text = "Halfling militia recruited!"
 
-	for i in range(GAME_STATS.HALFLINGS_PER_RECRUIT):
-		var offset: float = (i - 1) * 25.0
+	var troop_count: int = meta_progression.get_troop_count()
+	for i in range(troop_count):
+		var offset: float = (i - (troop_count - 1) * 0.5) * 25.0
 		var lane_y: float = randf_range(LANE_Y_MIN, LANE_Y_MAX)
 		_spawn_troop(0, PLAYER_BUILDING_X + 60 + offset, lane_y)
 
@@ -294,11 +354,17 @@ func _on_building_destroyed(building: Node2D) -> void:
 		return
 	game_active = false
 	enemy_ai.ai_active = false
-	game_over_panel.visible = true
+	var victory: bool = building == enemy_building
+	play_again_button.visible = victory
 
-	if building == enemy_building:
-		game_over_label.text = "VICTORY!\nThe enemy camp is destroyed!"
+	if victory:
+		meta_progression.add_gems(GAME_STATS.WIN_GEM_REWARD)
+		gem_label.text = ": %d" % meta_progression.gems
+		game_over_label.text = "VICTORY!\n+%d gems" % GAME_STATS.WIN_GEM_REWARD
 		game_over_label.add_theme_color_override("font_color", Color.GREEN)
 	else:
 		game_over_label.text = "DEFEAT...\nYour longhouse has fallen."
 		game_over_label.add_theme_color_override("font_color", Color.RED)
+
+	game_over_panel.visible = true
+	get_tree().paused = true
