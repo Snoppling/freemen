@@ -20,6 +20,7 @@ texture = ExtResource("2")
 shape = SubResource("RectangleShape2D_bldg")
 
 [node name="HPBarBG" type="ColorRect" parent="."]
+z_index = 200
 offset_left = -72.0
 offset_top = 18.0
 offset_right = 72.0
@@ -27,6 +28,7 @@ offset_bottom = 28.0
 color = Color(0.2, 0.2, 0.2, 1)
 
 [node name="HPBarFill" type="ColorRect" parent="."]
+z_index = 200
 offset_left = -72.0
 offset_top = 18.0
 offset_right = 72.0
