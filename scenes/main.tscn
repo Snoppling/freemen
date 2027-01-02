@@ -68,8 +68,8 @@ vertical_alignment = 1
 
 [node name="RecruitButton" type="TextureButton" parent="UI" unique_id=1209336134]
 offset_left = 20.0
-offset_top = 580.0
-offset_right = 105.0
+offset_top = 622.5
+offset_right = 62.5
 offset_bottom = 665.0
 texture_normal = ExtResource("6")
 ignore_texture_size = true
@@ -111,17 +111,17 @@ horizontal_alignment = 1
 
 [node name="IncomeLabel" type="Label" parent="UI"]
 offset_left = 1000.0
-offset_top = 545.0
+offset_top = 587.5
 offset_right = 1260.0
-offset_bottom = 575.0
+offset_bottom = 617.5
 theme_override_font_sizes/font_size = 18
 text = "Income: 2.5/s"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="IncomeUpgradeButton" type="TextureButton" parent="UI"]
-offset_left = 1175.0
-offset_top = 580.0
+offset_left = 1217.5
+offset_top = 622.5
 offset_right = 1260.0
 offset_bottom = 665.0
 tooltip_text = "Upgrade income: 50g for +1/s"

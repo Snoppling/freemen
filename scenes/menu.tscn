@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/menu.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/HUD/icons/gold_icon.png" id="2"]
@@ -11,6 +11,14 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stats"]
 bg_color = Color(0.33, 0.33, 0.39, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.95, 0.95, 0.95, 1)
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -110,13 +118,13 @@ offset_right = 400.0
 offset_bottom = 300.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_stats")
 
-[node name="PortraitBorder" type="ColorRect" parent="StatsWindow"]
+[node name="PortraitBorder" type="Panel" parent="StatsWindow"]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 30.0
 offset_right = 150.0
 offset_bottom = 140.0
-color = Color(0.95, 0.95, 0.95, 1)
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
 
 [node name="Portrait" type="TextureRect" parent="StatsWindow"]
 layout_mode = 0
